@@ -8,11 +8,9 @@ export interface StudyData {
   subjects: Subject[];
   /** The plan for `day`, if one was made. */
   plan?: DayPlan;
-  /** Plans for the 60 days before `day`, for "same as yesterday" and topic suggestions. */
+  /** Plans for the `daysBack` days before `day` (60 by default), for "same as yesterday", suggestions and stats. */
   recentPlans: DayPlan[];
 }
-
-const RECENT_DAYS = 60;
 
 function daysBefore(day: string, n: number): string {
   const d = new Date(`${day}T12:00:00`);
@@ -21,7 +19,7 @@ function daysBefore(day: string, n: number): string {
 }
 
 /** Subjects and the day's plan, refetched whenever stored data changes in any tab. */
-export function useStudy(app: BrowserApp, day: string): Loadable<StudyData> & { reload: () => void } {
+export function useStudy(app: BrowserApp, day: string, daysBack = 60): Loadable<StudyData> & { reload: () => void } {
   const [result, setResult] = useState<Loadable<StudyData>>({ status: 'loading' });
   const [version, setVersion] = useState(0);
 
@@ -33,7 +31,7 @@ export function useStudy(app: BrowserApp, day: string): Loadable<StudyData> & { 
       try {
         const [subjects, plans] = await Promise.all([
           app.subjects.all(),
-          app.plans.between(daysBefore(day, RECENT_DAYS), day),
+          app.plans.between(daysBefore(day, daysBack), day),
         ]);
         if (cancelled) return;
         setResult({
@@ -47,7 +45,7 @@ export function useStudy(app: BrowserApp, day: string): Loadable<StudyData> & { 
     return () => {
       cancelled = true;
     };
-  }, [app, day, version]);
+  }, [app, day, daysBack, version]);
 
   return { ...result, reload: () => setVersion((v) => v + 1) };
 }

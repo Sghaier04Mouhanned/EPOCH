@@ -4,11 +4,14 @@
 
 import type { DayTotal } from '../stats/day';
 import { formatDuration } from './format';
+import { useWidth } from './useWidth';
 
 const MIN = 60_000;
 const STEPS = [15, 30, 60, 120, 180, 240].map((m) => m * MIN);
 const MAX_TICKS = 6;
 const MAX_DATE_LABELS = 6;
+/** Room one date label needs ("Nov 28", "Today") at 12px, plus air. */
+const DATE_LABEL_PX = 60;
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
@@ -37,12 +40,15 @@ export function DayColumns({ totals, average, label }: { totals: DayTotal[]; ave
   for (let v = 0; v <= top; v += step) ticks.push(v);
   const last = totals.length - 1;
   const byWeekday = totals.length <= 7;
-  const every = Math.ceil(totals.length / MAX_DATE_LABELS);
+  // At most six date labels, fewer when the chart is too narrow for them.
+  const [ref, width] = useWidth<HTMLElement>();
+  const fit = width > 0 ? Math.max(2, Math.floor((width - 44) / DATE_LABEL_PX)) : MAX_DATE_LABELS;
+  const every = Math.ceil(totals.length / Math.min(MAX_DATE_LABELS, fit));
   const name = (t: DayTotal, i: number) =>
     i === last ? 'Today' : byWeekday ? weekday.format(t.day) : shortDate.format(t.day);
 
   return (
-    <figure className="week" aria-label={label}>
+    <figure ref={ref} className="week" aria-label={label}>
       <div className="week-plot">
         <div className="week-ticks num" aria-hidden="true">
           {ticks.map((v) => (

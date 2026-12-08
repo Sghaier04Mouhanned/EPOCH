@@ -1503,6 +1503,66 @@ body.is-locked {
   margin-top: auto;
 }
 
+/* ---- Stats: by subject, plan vs reality ---- */
+
+.subject-bars,
+.plan-bars {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.plan-bars {
+  margin-top: 20px;
+  gap: 12px;
+}
+
+.subject-bars li,
+.plan-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.subject-bar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.subject-bar-track,
+.plan-bar-track {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+
+.subject-bar-track span,
+.plan-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--subject, var(--accent));
+}
+
+/* The plan track shows the whole target; the fill is what was done. */
+.plan-bar-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.subject-bar-topics {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--faint);
+}
+
 /* ---- Settings > Subjects ---- */
 
 .subject-list {

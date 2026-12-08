@@ -3,8 +3,12 @@ import { elapsedMs } from '../engine/countdown';
 import type { BrowserApp } from '../app/browser';
 import type { TimerSnapshot } from '../app/timerStore';
 import { useAllSessions } from '../app/useAllSessions';
-import { startOfDay, summarizeDay } from '../stats/day';
+import { useStudy } from '../app/useStudy';
+import { addDays, startOfDay, summarizeDay } from '../stats/day';
 import { computeRange, type RangeStats } from '../stats/range';
+import { planVsReality, timeBySubject } from '../stats/subjects';
+import { dayKey } from '../study/plans';
+import { BySubjectPanel, PlanRealityPanel } from './SubjectPanels';
 import { DayColumns } from './DayColumns';
 import { formatDuration, plural } from './format';
 import { Heatmap } from './Heatmap';
@@ -50,6 +54,14 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   const stats = computeRange(sessions, now, range, summarizeDay(today, liveFocusMs).focusedMs);
   const rangeLabel = `in the last ${range} days`;
 
+  // Subjects and plans over the same days as everything else on the screen.
+  const study = useStudy(app, dayKey(now), range - 1);
+  const studyData = study.status === 'ready' ? study.data : study.status === 'error' ? study.lastGood : undefined;
+  const subjects = new Map((studyData?.subjects ?? []).map((s) => [s.id, s]));
+  const from = addDays(startOfDay(now), -(range - 1));
+  const inRange = sessions.filter((s) => s.startedAt >= from);
+  const plans = [...(studyData?.recentPlans ?? []), ...(studyData?.plan ? [studyData.plan] : [])];
+
   return (
     <>
       <header className="title-row title-row-split">
@@ -93,7 +105,7 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
               value={
                 <>
                   {stats.completed}
-                  <span className="unit"> {stats.completed === 1 ? 'session' : 'sessions'}</span>
+                  <span className="unit"> {stats.completed === 1 ? 'epoch' : 'epochs'}</span>
                 </>
               }
             >
@@ -119,6 +131,14 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
             </Kpi>
           </dl>
         </section>
+
+        <BySubjectPanel rows={timeBySubject(inRange)} subjects={subjects} rangeLabel={rangeLabel} loaded={loaded && study.status !== 'loading'} />
+        <PlanRealityPanel
+          reality={planVsReality(plans, inRange)}
+          subjects={subjects}
+          rangeLabel={`Last ${range} days`}
+          loaded={loaded && study.status !== 'loading'}
+        />
 
         <section className="panel span-8 chart-panel" aria-labelledby="daily-title">
           <header className="panel-head">
