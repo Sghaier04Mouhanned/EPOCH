@@ -1,0 +1,194 @@
+// Today's plan beside the countdown. Each row is something you can choose to
+// study; the choice is yours and the timer never switches on its own. A
+// subject that is not in the plan can be picked too.
+
+import { useId, useState } from 'react';
+import type { StudyTarget } from '../engine/pomodoro';
+import type { BrowserApp } from '../app/browser';
+import type { PlanProgress, DayPlan } from '../study/plans';
+import { activeSubjects, cleanTopic, MAX_TOPIC, topicKey, type Subject } from '../study/subjects';
+import { Dialog } from './Dialog';
+import { plural } from './format';
+import { studyLabel, subjectStyle } from './subjectStyle';
+
+const sameItem = (target: StudyTarget | undefined, subjectId: string, topic: string | undefined) =>
+  target?.subjectId === subjectId && topicKey(target.topic) === topicKey(topic);
+
+export function PlanPanel(props: {
+  app: BrowserApp;
+  plan: DayPlan | undefined;
+  progress: PlanProgress;
+  subjects: Subject[];
+  target: StudyTarget | undefined;
+  loading: boolean;
+  onEdit: () => void;
+  suggestions: (subjectId: string) => string[];
+  /** "2 epochs left · about 55 m", or "Plan done" when every row is complete. */
+  remaining: string;
+}) {
+  const { app, plan, progress, target } = props;
+  const byId = new Map(props.subjects.map((s) => [s.id, s]));
+  const items = plan?.items ?? [];
+  const inPlan = items.some((i) => sameItem(target, i.subjectId, i.topic));
+  const [picking, setPicking] = useState(false);
+
+  const choose = (next: StudyTarget | undefined) => app.store.setTarget(next);
+
+  return (
+    <section className="panel plan" aria-labelledby="plan-title">
+      <header className="panel-head">
+        <h2 id="plan-title" className="panel-title">
+          Today’s plan
+        </h2>
+        {items.length > 0 && (
+          <span className="panel-meta num">
+            {progress.achieved} of {plural(progress.planned, 'epoch')}
+          </span>
+        )}
+      </header>
+
+      {props.loading ? (
+        <ul className="rows" aria-busy="true">
+          {[0, 1].map((i) => (
+            <li key={i} className="row-card">
+              <span className="skeleton wide" />
+            </li>
+          ))}
+        </ul>
+      ) : items.length === 0 ? (
+        <p className="empty">Plan your day: the subjects you will cover, a topic for each if you like, and how many epochs.</p>
+      ) : (
+        <ul className="rows" aria-label="Choose what to study">
+          {items.map((item) => {
+            const subject = byId.get(item.subjectId);
+            const done = progress.done[item.id] ?? 0;
+            const current = sameItem(target, item.subjectId, item.topic);
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`row-card plan-item${current ? ' is-current' : ''}${done >= item.epochs ? ' is-done' : ''}`}
+                  style={subjectStyle(subject)}
+                  aria-pressed={current}
+                  onClick={() => choose(current ? undefined : { subjectId: item.subjectId, topic: item.topic })}
+                >
+                  <i className="dot dot-subject" aria-hidden="true" />
+                  <span className="row-main">
+                    <span className="row-label">{subject?.name ?? 'Unknown subject'}</span>
+                    <span className="row-sub">{current ? 'Studying now' : (item.topic ?? 'Any topic')}</span>
+                  </span>
+                  <span className="pips" aria-label={`${done} of ${plural(item.epochs, 'epoch')} done`}>
+                    {Array.from({ length: item.epochs }, (_, k) => (
+                      <i key={k} className={k < done ? 'pip is-filled' : 'pip'} aria-hidden="true" />
+                    ))}
+                    {done > item.epochs && <span className="pip-extra num">+{done - item.epochs}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {items.length > 0 && <p className="plan-summary num">{props.remaining}</p>}
+
+      {target && !inPlan && (
+        <p className="off-plan" style={subjectStyle(byId.get(target.subjectId))}>
+          <i className="dot dot-subject" aria-hidden="true" />
+          Studying {studyLabel(byId.get(target.subjectId), target.topic)} (not in the plan)
+        </p>
+      )}
+
+      <div className="plan-links">
+        <button type="button" className="btn btn-secondary" onClick={props.onEdit}>
+          {items.length ? 'Edit plan' : 'Plan today'}
+        </button>
+        {props.subjects.some((s) => !s.archived) && (
+          <button type="button" className="btn btn-text" onClick={() => setPicking(true)}>
+            Other subject
+          </button>
+        )}
+        {target && (
+          <button type="button" className="btn btn-text" onClick={() => choose(undefined)}>
+            No subject
+          </button>
+        )}
+      </div>
+
+      <Dialog open={picking} onClose={() => setPicking(false)} title="What are you studying?">
+        <TargetForm
+          subjects={activeSubjects(props.subjects)}
+          initial={target}
+          suggestions={props.suggestions}
+          onCancel={() => setPicking(false)}
+          onChoose={(next) => {
+            choose(next);
+            setPicking(false);
+          }}
+        />
+      </Dialog>
+    </section>
+  );
+}
+
+function TargetForm(props: {
+  subjects: Subject[];
+  initial: StudyTarget | undefined;
+  suggestions: (subjectId: string) => string[];
+  onCancel: () => void;
+  onChoose: (target: StudyTarget) => void;
+}) {
+  const [subjectId, setSubjectId] = useState(props.initial?.subjectId ?? props.subjects[0]?.id ?? '');
+  const [topic, setTopic] = useState(props.initial?.topic ?? '');
+  const listId = useId();
+
+  return (
+    <form
+      className="target-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!subjectId) return;
+        const clean = cleanTopic(topic);
+        props.onChoose(clean ? { subjectId, topic: clean } : { subjectId });
+      }}
+    >
+      <div className="field">
+        <label htmlFor="target-subject">Subject</label>
+        <select id="target-subject" className="field-control" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
+          {props.subjects.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="target-topic">Topic (optional)</label>
+        <input
+          id="target-topic"
+          className="field-control"
+          maxLength={MAX_TOPIC}
+          list={listId}
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+        />
+        <datalist id={listId}>
+          {props.suggestions(subjectId).map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
+      </div>
+      <footer className="dialog-footer">
+        <span />
+        <div className="controls">
+          <button type="button" className="btn btn-text" onClick={props.onCancel}>
+            Cancel
+          </button>
+          <button type="submit" className="btn btn-primary">
+            Study this
+          </button>
+        </div>
+      </footer>
+    </form>
+  );
+}

@@ -1,27 +1,58 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { elapsedMs, remainingMs } from '../engine/countdown';
-import { upcoming } from '../engine/schedule';
+import { epochsSpanMs, upcoming, type PlannedPhase } from '../engine/schedule';
 import type { BrowserApp } from '../app/browser';
-import { useDaySessions } from '../app/useDaySessions';
+import { useDaySessions, type DayHistory, type Loadable } from '../app/useDaySessions';
+import { useStudy } from '../app/useStudy';
 import type { TimerSnapshot } from '../app/timerStore';
 import { dailyTotals, startOfDay, streakDays, summarizeDay } from '../stats/day';
+import { dayKey, planProgress, topicSuggestions } from '../study/plans';
+import type { Subject } from '../study/subjects';
 import { DayStrip, type LiveBlock } from './DayStrip';
 import { PHASE_LABEL, formatCountdown, formatDay, formatDuration, formatTime, plural } from './format';
 import { DayColumns } from './DayColumns';
 import { Digits } from './Digits';
 import { isFocusRunning } from './FocusOverlay';
+import { PlanEditor } from './PlanEditor';
+import { PlanPanel } from './PlanPanel';
+import { studyLabel, subjectStyle } from './subjectStyle';
 
 const LIST_LIMIT = 5;
+const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnapshot }) {
   const { store } = app;
   const { state, settings, now } = snapshot;
   const c = state.countdown;
-  const plan = upcoming(state, settings, now, 4);
-  const next = plan[1]!;
+  const phases = upcoming(state, settings, now, 4);
+  const next = phases[1]!;
   const left = remainingMs(c, now);
   const progress = c.status === 'idle' ? 0 : elapsedMs(c, now) / c.durationMs;
   const isFocus = state.phase === 'focus';
+
+  const history = useDaySessions(app, now);
+  const day = dayKey(now);
+  const study = useStudy(app, day);
+  const [editing, setEditing] = useState(false);
+
+  const historyData = history.status === 'ready' ? history.data : history.status === 'error' ? history.lastGood : undefined;
+  const studyData = study.status === 'ready' ? study.data : study.status === 'error' ? study.lastGood : undefined;
+  const subjects = useMemo(() => studyData?.subjects ?? [], [studyData]);
+  const byId = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
+  const today = historyData?.today ?? [];
+  const planned = planProgress(studyData?.plan, today);
+  const leftEpochs = Math.max(0, planned.planned - planned.achieved);
+  const remaining = leftEpochs
+    ? `${plural(leftEpochs, 'epoch')} left · about ${formatDuration(epochsSpanMs(leftEpochs, state.completedInCycle, settings))}`
+    : 'Plan done for today.';
+  const suggestions = (subjectId: string) => topicSuggestions(subjectId, historyData?.recent ?? [], studyData?.recentPlans ?? []);
+  const previous = studyData?.recentPlans.at(-1);
+  const yesterday = dayKey(new Date(new Date(now).setDate(new Date(now).getDate() - 1)).getTime());
+  const previousLabel = previous
+    ? previous.day === yesterday
+      ? 'Same as yesterday'
+      : `Same as ${shortDay.format(new Date(`${previous.day}T12:00:00`))}`
+    : '';
 
   const primary =
     c.status === 'running'
@@ -34,10 +65,10 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   // While focus runs, the full-screen view owns the key.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isFocusRunning(state)) return;
+      if (isFocusRunning(state) || editing) return;
       if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement;
-      if (t.closest('button, a, input, select, textarea, [contenteditable]')) return;
+      if (t.closest('button, a, input, select, textarea, [contenteditable], dialog')) return;
       e.preventDefault();
       primary.run();
     };
@@ -56,6 +87,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
       : c.status === 'paused'
         ? 'paused'
         : `${PHASE_LABEL[next.phase].toLowerCase()} next`;
+  const target = state.target ? byId.get(state.target.subjectId) : undefined;
 
   return (
     <>
@@ -68,6 +100,12 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
 
       <div className="grid">
         <section className="panel countdown" aria-label="Countdown">
+          <p className={`studying${target ? '' : ' is-empty'}`} style={subjectStyle(target)}>
+            <i className="dot dot-subject" aria-hidden="true" />
+            {isFocus ? 'Studying ' : 'After the break: '}
+            <span className="studying-what">{studyLabel(target, state.target?.topic, 'no subject chosen')}</span>
+          </p>
+
           <p
             className={`digits${c.status === 'paused' ? ' is-paused' : ''}`}
             role="timer"
@@ -93,9 +131,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
             </div>
             <div className="ends num">
               <span>{c.status === 'idle' ? 'Not started' : `Started ${formatTime(c.startedAt)}`}</span>
-              <span>
-                {c.status === 'idle' ? formatDuration(c.durationMs) : `Ends ${formatTime(plan[0]!.endsAt)}`}
-              </span>
+              <span>{c.status === 'idle' ? formatDuration(c.durationMs) : `Ends ${formatTime(phases[0]!.endsAt)}`}</span>
             </div>
           </div>
 
@@ -115,38 +151,50 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </div>
         </section>
 
-        <section className="panel upnext" aria-labelledby="upnext-title">
-          <h2 id="upnext-title" className="panel-title">
-            Up next
-          </h2>
-          <ol className="rows">
-            {plan.map((p, i) => (
-              <li key={p.startsAt} className={`row-card${i === 0 ? ' is-current' : ''}`}>
-                <i className={`dot ${p.phase === 'focus' ? 'dot-focus' : 'dot-break'}`} aria-hidden="true" />
-                <span className="row-main">
-                  <span className="row-label">
-                    {PHASE_LABEL[p.phase]}
-                    {p.focusNumber !== undefined && <span className="row-meta"> {p.focusNumber} of {settings.longBreakEvery}</span>}
-                  </span>
-                  <span className="row-sub">{i === 0 ? (c.status === 'idle' ? 'Ready' : 'Now') : formatDuration(p.durationMs)}</span>
-                </span>
-                <span className="row-time num">
-                  {formatTime(p.startsAt)}–{formatTime(p.endsAt)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <PlanPanel
+          app={app}
+          plan={studyData?.plan}
+          progress={planned}
+          subjects={subjects}
+          target={state.target}
+          loading={study.status === 'loading'}
+          onEdit={() => setEditing(true)}
+          suggestions={suggestions}
+          remaining={remaining}
+        />
 
-        <HistoryPanels app={app} snapshot={snapshot} />
+        <HistoryPanels snapshot={snapshot} history={history} byId={byId} phases={phases} />
       </div>
+
+      <PlanEditor
+        open={editing}
+        onClose={() => setEditing(false)}
+        app={app}
+        day={day}
+        dayLabel="today"
+        isToday
+        plan={studyData?.plan}
+        previous={previous}
+        previousLabel={previousLabel}
+        subjects={subjects}
+        suggestions={suggestions}
+        settings={settings}
+        completedInCycle={state.completedInCycle}
+        now={now}
+        done={planned.done}
+      />
     </>
   );
 }
 
-function HistoryPanels({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnapshot }) {
-  const { state, now } = snapshot;
-  const history = useDaySessions(app, now);
+function HistoryPanels(props: {
+  snapshot: TimerSnapshot;
+  history: Loadable<DayHistory>;
+  byId: Map<string, Subject>;
+  phases: PlannedPhase[];
+}) {
+  const { snapshot, history, byId, phases } = props;
+  const { state, settings, now } = snapshot;
   const c = state.countdown;
   const dayStart = startOfDay(now);
 
@@ -158,6 +206,7 @@ function HistoryPanels({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnap
           elapsedEnd: c.status === 'running' ? Math.min(now, c.endsAt) : now,
           endsAt: c.status === 'running' ? c.endsAt : now + c.remainingMs,
           isFocus: state.phase === 'focus',
+          subjectId: state.target?.subjectId,
         };
   const liveFocusMs = state.phase === 'focus' && c.status !== 'idle' ? elapsedMs(c, now) : 0;
 
@@ -192,7 +241,7 @@ function HistoryPanels({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnap
               {figure(
                 <>
                   {summary.completed}
-                  <span className="unit"> {summary.completed === 1 ? 'session' : 'sessions'}</span>
+                  <span className="unit"> {summary.completed === 1 ? 'epoch' : 'epochs'}</span>
                 </>,
               )}
             </dd>
@@ -214,7 +263,7 @@ function HistoryPanels({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnap
           </div>
         </dl>
 
-        <DayStrip sessions={today} live={live} now={now} dayStart={dayStart} />
+        <DayStrip sessions={today} live={live} now={now} dayStart={dayStart} subjects={byId} />
 
         {history.status === 'error' && (
           <p className="notice" role="status">
@@ -223,14 +272,37 @@ function HistoryPanels({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnap
         )}
       </section>
 
+      <section className="panel upnext" aria-labelledby="upnext-title">
+        <h2 id="upnext-title" className="panel-title">
+          Up next
+        </h2>
+        <ol className="rows">
+          {phases.map((p, i) => (
+            <li key={p.startsAt} className={`row-card${i === 0 ? ' is-current' : ''}`}>
+              <i className={`dot ${p.phase === 'focus' ? 'dot-focus' : 'dot-break'}`} aria-hidden="true" />
+              <span className="row-main">
+                <span className="row-label">
+                  {PHASE_LABEL[p.phase]}
+                  {p.focusNumber !== undefined && <span className="row-meta"> {p.focusNumber} of {settings.longBreakEvery}</span>}
+                </span>
+                <span className="row-sub">{i === 0 ? (c.status === 'idle' ? 'Ready' : 'Now') : formatDuration(p.durationMs)}</span>
+              </span>
+              <span className="row-time num">
+                {formatTime(p.startsAt)}–{formatTime(p.endsAt)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <section className="panel sessions" aria-labelledby="sessions-title">
         <header className="panel-head">
           <h2 id="sessions-title" className="panel-title">
             Sessions today
           </h2>
-          {today.length > 0 && (
+          {today.length > LIST_LIMIT && (
             <a className="link" href="#/stats">
-              {today.length > LIST_LIMIT ? `View all ${today.length}` : 'View in stats'}
+              {`View all ${today.length}`}
             </a>
           )}
         </header>
@@ -246,21 +318,24 @@ function HistoryPanels({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnap
           <p className="empty">No sessions yet today. Each one you finish or stop appears here and on the timeline.</p>
         ) : (
           <ul className="session-list">
-            {latest.map((s) => (
-              <li key={`${s.startedAt}-${s.phase}`} className="session">
-                <span className="session-phase">
-                  <i className={`dot ${s.phase === 'focus' ? 'dot-focus' : 'dot-break'}`} aria-hidden="true" />
-                  {PHASE_LABEL[s.phase]}
-                </span>
-                <span className="session-time num">
-                  {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
-                </span>
-                <span className="session-length num">
-                  {formatDuration(s.actualMs)}
-                  {!s.completed && <span className="session-note">stopped early</span>}
-                </span>
-              </li>
-            ))}
+            {latest.map((s) => {
+              const subject = s.subjectId ? byId.get(s.subjectId) : undefined;
+              return (
+                <li key={`${s.startedAt}-${s.phase}`} className="session" style={subjectStyle(subject)}>
+                  <span className="session-phase">
+                    <i className={`dot ${s.phase !== 'focus' ? 'dot-break' : subject ? 'dot-subject' : 'dot-focus'}`} aria-hidden="true" />
+                    <span className="session-what">{s.phase === 'focus' ? studyLabel(subject, s.topic, 'Focus') : PHASE_LABEL[s.phase]}</span>
+                  </span>
+                  <span className="session-time num">
+                    {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
+                  </span>
+                  <span className="session-length num">
+                    {formatDuration(s.actualMs)}
+                    {!s.completed && <span className="session-note">stopped early</span>}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -270,7 +345,7 @@ function HistoryPanels({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnap
           <h2 id="week-title" className="panel-title">
             Last 7 days
           </h2>
-          <span className="panel-meta num">{data ? `${formatDuration(weekTotal)} focused` : ''}</span>
+          <span className="panel-meta num">{data ? `${formatDuration(weekTotal)}` : ''}</span>
         </header>
         <DayColumns totals={week} label="Focus time on each of the last seven days" />
       </section>

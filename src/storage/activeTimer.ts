@@ -2,6 +2,7 @@
 
 import type { Countdown } from '../engine/countdown';
 import type { Phase, PomodoroState } from '../engine/pomodoro';
+import { isStudyTarget } from '../study/subjects';
 import { isFiniteNumber, isRecord, readJson, writeJson, type KeyValueStorage } from './kv';
 
 export const ACTIVE_TIMER_KEY = 'epoch.activeTimer.v1';
@@ -32,7 +33,8 @@ export function isPomodoroState(x: unknown): x is PomodoroState {
     isPhase(x.phase) &&
     Number.isInteger(x.completedInCycle) &&
     (x.completedInCycle as number) >= 0 &&
-    isCountdown(x.countdown)
+    isCountdown(x.countdown) &&
+    (x.target === undefined || isStudyTarget(x.target))
   );
 }
 

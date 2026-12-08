@@ -1,7 +1,7 @@
 // Development helpers, loaded only by the dev server (see main.tsx).
 //
 //   ?at=15:20   pin the app's clock to that time today (it keeps ticking)
-//   ?seed       load fixtures/sample-backup.json, moved so its last day is today
+//   ?seed       load fixtures/sample-backup.json (sessions, subjects, plans), moved so its last day is today
 //   ?start      open with a focus session running (21:18 left), for the full-screen view
 //   ?theme=light|dark|system   choose the theme, as Settings > Appearance does
 //
@@ -11,7 +11,9 @@
 
 import { ACTIVE_TIMER_KEY } from '../storage/activeTimer';
 import { parseBackup } from '../storage/backup';
+import { openPlanRepo, openSubjectRepo } from '../storage/db';
 import { openSessionRepo, toStored } from '../storage/sessions';
+import { dayKey } from '../study/plans';
 import { themeStore, type ThemePref } from '../ui/theme';
 
 export async function prepare(): Promise<{ now?: () => number }> {
@@ -52,6 +54,12 @@ export async function prepare(): Promise<{ now?: () => number }> {
       .map(({ id: _, ...s }) => toStored({ ...s, startedAt: local(s.startedAt), endedAt: local(s.endedAt) }))
       .filter((s) => s.endedAt <= now());
     await openSessionRepo().putMany(sessions);
+    await openSubjectRepo().putMany(parsed.subjects);
+    // Plan days move with their sessions: the sample's last day becomes today.
+    const plans = parsed.plans
+      .map((p) => ({ ...p, day: dayKey(local(Date.parse(`${p.day}T12:00:00Z`))) }))
+      .filter((p) => p.day <= dayKey(now()));
+    await openPlanRepo().putMany(plans);
   }
 
   if (params.has('start')) {

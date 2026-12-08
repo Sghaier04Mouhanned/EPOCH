@@ -65,7 +65,7 @@ def load(path: Path) -> tuple[list[Session], int]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("app") != "epoch":
         raise ValueError("This is not an Epoch backup.")
-    if data.get("version") != 1:
+    if data.get("version") not in (1, 2):
         raise ValueError(f"Unsupported backup version: {data.get('version')}.")
     sessions, skipped = [], 0
     for s in data.get("sessions", []):

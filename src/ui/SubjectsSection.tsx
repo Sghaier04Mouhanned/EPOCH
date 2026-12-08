@@ -1,0 +1,178 @@
+// Settings > Subjects: add, rename, recolour, archive and restore. Subjects are
+// archived rather than deleted, so past sessions keep their names and colours.
+
+import { useState } from 'react';
+import type { BrowserApp } from '../app/browser';
+import { useStudy } from '../app/useStudy';
+import { dayKey } from '../study/plans';
+import { activeSubjects, cleanName, MAX_NAME, nameTaken, newSubject, SUBJECT_COLOURS, type Subject } from '../study/subjects';
+import { Section, useSavedStamp } from './SettingsSection';
+import { subjectStyle } from './subjectStyle';
+
+const COLOUR_NAMES = ['Teal', 'Amber', 'Rose', 'Sky', 'Green', 'Orange', 'Sand', 'Steel'];
+
+export function SubjectsSection({ app }: { app: BrowserApp }) {
+  const [saved, stamp] = useSavedStamp();
+  const study = useStudy(app, dayKey(Date.now()));
+  const subjects = study.status === 'ready' ? study.data.subjects : study.status === 'error' ? (study.lastGood?.subjects ?? []) : [];
+  const active = activeSubjects(subjects);
+  const archived = subjects.filter((s) => s.archived).sort((a, b) => a.name.localeCompare(b.name));
+  const [adding, setAdding] = useState('');
+  const [addError, setAddError] = useState<string>();
+
+  const save = async (subject: Subject) => {
+    await app.subjects.put(subject);
+    app.historyChanged();
+    stamp();
+  };
+
+  const add = async () => {
+    const name = cleanName(adding);
+    if (!name) return setAddError('Give the subject a name.');
+    if (nameTaken(name, subjects)) return setAddError('There is already a subject with that name.');
+    await save(newSubject(name, subjects, Date.now()));
+    setAdding('');
+    setAddError(undefined);
+  };
+
+  return (
+    <Section
+      id="subjects-title"
+      title="Subjects"
+      description="What you study. Each has a colour used on the timeline, in plans and in stats. Archiving hides a subject from plans but keeps its history."
+      stamp={saved}
+    >
+      {active.length === 0 && <p className="empty">No subjects yet. Add one here, or while planning your day.</p>}
+      {active.length > 0 && (
+        <ul className="subject-list">
+          {active.map((s) => (
+            <SubjectRow key={s.id} subject={s} subjects={subjects} onSave={save} />
+          ))}
+        </ul>
+      )}
+
+      <div className="subject-add">
+        <label htmlFor="subject-add" className="sr-only">
+          New subject name
+        </label>
+        <input
+          id="subject-add"
+          className="field-control"
+          placeholder="New subject, e.g. Biology"
+          maxLength={MAX_NAME}
+          value={adding}
+          onChange={(e) => {
+            setAdding(e.target.value);
+            setAddError(undefined);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void add();
+            }
+          }}
+          aria-invalid={Boolean(addError)}
+          aria-describedby={addError ? 'subject-add-error' : undefined}
+        />
+        <button type="button" className="btn btn-secondary" onClick={() => void add()}>
+          Add subject
+        </button>
+      </div>
+      {addError && (
+        <p id="subject-add-error" className="field-error">
+          {addError}
+        </p>
+      )}
+
+      {archived.length > 0 && (
+        <details className="archived">
+          <summary>Archived ({archived.length})</summary>
+          <ul className="subject-list">
+            {archived.map((s) => (
+              <li key={s.id} className="subject-row is-archived" style={subjectStyle(s)}>
+                <i className="dot dot-subject" aria-hidden="true" />
+                <span className="subject-name-static">{s.name}</span>
+                <button type="button" className="btn btn-text" onClick={() => void save({ ...s, archived: false })}>
+                  Restore
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Section>
+  );
+}
+
+function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: Subject) => Promise<void> }) {
+  const { subject } = props;
+  const [name, setName] = useState(subject.name);
+  const [error, setError] = useState<string>();
+  const nameId = `subject-${subject.id}-name`;
+
+  const commitName = () => {
+    const clean = cleanName(name);
+    if (clean === subject.name) return setName(subject.name);
+    if (!clean) {
+      setError('A subject needs a name.');
+      return setName(subject.name);
+    }
+    if (nameTaken(clean, props.subjects, subject.id)) {
+      setError('Another subject already has that name.');
+      return setName(subject.name);
+    }
+    setError(undefined);
+    setName(clean);
+    void props.onSave({ ...subject, name: clean });
+  };
+
+  return (
+    <li className="subject-row" style={subjectStyle(subject)}>
+      <div className="swatches" role="radiogroup" aria-label={`Colour for ${subject.name}`}>
+        {Array.from({ length: SUBJECT_COLOURS }, (_, c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={subject.colour === c}
+            aria-label={COLOUR_NAMES[c]}
+            className="swatch-pick"
+            style={subjectStyle({ colour: c })}
+            onClick={() => subject.colour !== c && void props.onSave({ ...subject, colour: c })}
+          />
+        ))}
+      </div>
+      <label htmlFor={nameId} className="sr-only">
+        Name
+      </label>
+      <input
+        id={nameId}
+        className="field-control subject-name"
+        maxLength={MAX_NAME}
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value);
+          setError(undefined);
+        }}
+        onBlur={commitName}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+          if (e.key === 'Escape') {
+            setName(subject.name);
+            setError(undefined);
+          }
+        }}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${nameId}-error` : undefined}
+      />
+      <button type="button" className="btn btn-text" onClick={() => void props.onSave({ ...subject, archived: true })}>
+        Archive
+      </button>
+      {error && (
+        <p id={`${nameId}-error`} className="field-error subject-error">
+          {error}
+        </p>
+      )}
+    </li>
+  );
+}

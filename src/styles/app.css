@@ -38,6 +38,19 @@
   --primary-hover: #ffffff;
   --on-primary: #010102;
 
+  /* Subject palette: data marks only (dots, blocks, bars), never text or controls.
+     None sits near the lavender accent, which stays "focus with no subject". */
+  --subject-0: #2bb5a4; /* teal */
+  --subject-1: #e2a33c; /* amber */
+  --subject-2: #e06b8a; /* rose */
+  --subject-3: #4aa3e0; /* sky */
+  --subject-4: #6dbf68; /* green */
+  --subject-5: #e8834d; /* orange */
+  --subject-6: #c7ad84; /* sand */
+  --subject-7: #8b9fb6; /* steel */
+  --backdrop: rgba(1, 1, 2, 0.6);
+  --float-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+
   --radius-card: 16px;
   --radius-row: 10px;
   --radius-mark: 4px;
@@ -78,6 +91,18 @@
   --primary: #111214;
   --primary-hover: #000000;
   --on-primary: #ffffff;
+
+  /* Darker steps of the same hues: each holds at least 3:1 on white, as marks need. */
+  --subject-0: #13867a;
+  --subject-1: #a8730c;
+  --subject-2: #c23e64;
+  --subject-3: #2273b3;
+  --subject-4: #2f8a3a;
+  --subject-5: #c25a1f;
+  --subject-6: #8c7146;
+  --subject-7: #5a6f87;
+  --backdrop: rgba(17, 18, 20, 0.35);
+  --float-shadow: 0 24px 64px rgba(17, 18, 20, 0.18);
 }
 
 *,
@@ -446,7 +471,7 @@ a {
 
 .sessions,
 .week-panel {
-  grid-column: span 6;
+  grid-column: span 4; /* row 3: up next, sessions, last 7 days (3 x 356 + 2 x 16 = 1100) */
 }
 
 .figures > div {
@@ -534,6 +559,16 @@ a {
   border: 1px dashed var(--accent);
 }
 
+.block-focus.has-subject,
+.swatch.block-focus.has-subject {
+  background: var(--subject);
+}
+
+.block-early.has-subject,
+.block-planned.has-subject {
+  border-color: var(--subject);
+}
+
 .swatch.block-early,
 .swatch.block-planned {
   background: transparent;
@@ -592,12 +627,36 @@ a {
 }
 
 .session {
-  min-height: 44px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 6.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'phase length'
+    'time length';
   align-items: center;
-  gap: 16px;
+  column-gap: 16px;
+  row-gap: 2px;
+  padding: 10px 0;
   border-top: 1px solid var(--rule);
+}
+
+.session-phase {
+  grid-area: phase;
+  min-width: 0;
+}
+
+.session-what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-time {
+  grid-area: time;
+  font-size: 13px;
+}
+
+.session-length {
+  grid-area: length;
 }
 
 .session-time {
@@ -1337,11 +1396,366 @@ body.is-locked {
   font-size: 15px;
 }
 
+/* ---- Subjects and today's plan ---- */
+
+.dot-subject {
+  background: var(--subject, var(--accent));
+}
+
+.studying {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.studying-what {
+  color: var(--text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studying.is-empty .studying-what {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.studying.is-empty .dot-subject {
+  background: var(--raised-2);
+}
+
+.plan {
+  grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plan-item {
+  width: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.plan-item:hover {
+  background: var(--raised-2);
+}
+
+.plan-item.is-current {
+  background: var(--raised-2);
+}
+
+.plan-item.is-current .row-sub {
+  color: var(--muted);
+}
+
+.pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 88px;
+  gap: 4px;
+  align-items: center;
+}
+
+.pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--subject, var(--accent));
+}
+
+.pip.is-filled {
+  background: var(--subject, var(--accent));
+}
+
+.pip-extra {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.plan-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.off-plan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.plan-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* ---- Settings > Subjects ---- */
+
+.subject-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.subject-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.subject-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.subject-row.is-archived {
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+}
+
+.subject-error {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+
+.subject-name-static {
+  color: var(--muted);
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+}
+
+/* A 20px dot inside a 28px target, ringed when chosen. */
+.swatch-pick {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.swatch-pick::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--subject);
+}
+
+.swatch-pick[aria-checked='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.subject-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.subject-add .field-control {
+  flex: 1 1 220px;
+}
+
+.archived {
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+.archived summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+/* ---- Dialogs: the one panel that floats above the page ---- */
+
+.dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100% - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--float-shadow); /* taste-skill-ignore: a dialog floats above the page */
+}
+
+.dialog-wide {
+  width: min(780px, calc(100% - 32px));
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.dialog-body {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.dialog-footer .controls {
+  margin: 0;
+}
+
+.field-control {
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font: 400 14px/20px var(--font);
+}
+
+.field-control::placeholder {
+  color: var(--faint);
+}
+
+.field-control:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.plan-form,
+.target-form {
+  display: grid;
+  gap: 16px;
+}
+
+.target-form .field-control {
+  width: 100%;
+}
+
+.plan-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) minmax(0, 1.3fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+}
+
+.stepper button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: 400 18px/1 var(--font);
+  cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--raised);
+}
+
+.stepper button:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.stepper output {
+  min-width: 74px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.plan-remove {
+  padding: 0 8px;
+}
+
+.new-subject-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.new-subject-row .field-control {
+  flex: 1 1 220px;
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan-total {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* ---- Tablet: the two top panels stack ---- */
 
 @media (max-width: 900px) {
   .countdown,
   .upnext,
+  .plan,
   .sessions,
   .week-panel,
   .span-8,
@@ -1383,6 +1797,31 @@ body.is-locked {
   .title-row-split {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .subject-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .subject-row .swatches {
+    grid-column: 1 / -1;
+  }
+
+  .subject-error {
+    grid-column: 1 / -1;
+  }
+
+  .plan-row {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+
+  .plan-row input.field-control {
+    grid-column: 2 / -1;
+  }
+
+  .plan-row .stepper {
+    grid-column: 2;
+    justify-self: start;
   }
 
   .segmented button {

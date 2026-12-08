@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react';
 import { notifyStatus, playRing, type NotifyStatus } from '../alerts/browser';
 import { phaseDurationMs, type Phase, type Settings } from '../engine/pomodoro';
 import type { BrowserApp } from '../app/browser';
@@ -8,7 +8,8 @@ import { buildBackup, importSessions, parseBackup } from '../storage/backup';
 import { PHASE_LABEL, formatDuration, plural } from './format';
 import { Segmented } from './Segmented';
 import { themeStore, type ThemePref } from './theme';
-import { usePresence } from './usePresence';
+import { Section, useSavedStamp } from './SettingsSection';
+import { SubjectsSection } from './SubjectsSection';
 
 type NumberKey = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinutes' | 'longBreakEvery';
 
@@ -22,21 +23,6 @@ const FIELDS: { key: NumberKey; label: string; unit: string; min: number; max: n
 const fileDate = new Intl.DateTimeFormat('en-CA'); // YYYY-MM-DD
 const lastDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
-/** A quiet "Saved" stamp that shows for two seconds after each change. */
-function useSavedStamp() {
-  const [shown, setShown] = useState(false);
-  const timer = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  return [
-    shown,
-    () => {
-      setShown(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setShown(false), 2000);
-    },
-  ] as const;
-}
-
 export function SettingsScreen({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnapshot }) {
   const { settings, state } = snapshot;
   const running = state.countdown.status !== 'idle';
@@ -49,32 +35,13 @@ export function SettingsScreen({ app, snapshot }: { app: BrowserApp; snapshot: T
       </header>
 
       <SessionLengths app={app} settings={settings} running={running} />
+      <SubjectsSection app={app} />
       <AutoStart app={app} settings={settings} />
       <Alerts app={app} />
       <Appearance />
       <Backup app={app} settings={settings} />
       <DeleteHistory app={app} />
     </>
-  );
-}
-
-function Section(props: { id: string; title: string; description: string; stamp?: boolean; children: ReactNode }) {
-  const saved = usePresence(Boolean(props.stamp), 200);
-  return (
-    <section className="settings-row" aria-labelledby={props.id}>
-      <div className="settings-label">
-        <h2 id={props.id} className="settings-title">
-          {props.title}
-          {saved.mounted && (
-            <span className={`saved${saved.leaving ? ' is-leaving' : ''}`} role="status">
-              Saved
-            </span>
-          )}
-        </h2>
-        <p>{props.description}</p>
-      </div>
-      <div className="panel settings-panel">{props.children}</div>
-    </section>
   );
 }
 
@@ -345,9 +312,11 @@ function Backup({ app, settings }: { app: BrowserApp; settings: Settings }) {
   const sessions = history.status === 'ready' ? history.data : [];
   const last = sessions.at(-1);
 
-  const exportBackup = () => {
+  const exportBackup = async () => {
     const now = Date.now();
-    const blob = new Blob([JSON.stringify(buildBackup(settings, sessions, now), null, 1)], { type: 'application/json' });
+    const [subjects, plans] = await Promise.all([app.subjects.all(), app.plans.all()]);
+    const backup = buildBackup(settings, sessions, subjects, plans, now);
+    const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -366,12 +335,17 @@ function Backup({ app, settings }: { app: BrowserApp; settings: Settings }) {
       return;
     }
     try {
+      // Subjects first, so sessions and plans never point at a subject that isn't there.
+      await app.subjects.putMany(parsed.subjects);
+      await app.plans.putMany(parsed.plans);
       const { added, alreadyHere } = await importSessions(app.sessions, parsed.sessions);
       app.store.updateSettings(parsed.settings);
       app.historyChanged();
       const parts = [
         `Added ${plural(added, 'session')}`,
         alreadyHere ? `${alreadyHere} ${alreadyHere === 1 ? 'was' : 'were'} already here` : '',
+        parsed.subjects.length ? plural(parsed.subjects.length, 'subject') : '',
+        parsed.plans.length ? `${plural(parsed.plans.length, 'day plan')}` : '',
         parsed.skipped ? `${plural(parsed.skipped, 'unreadable entry', 'unreadable entries')} skipped` : '',
       ].filter(Boolean);
       setResult({ kind: 'ok', text: `${parts.join('; ')}. Timer settings restored from the backup.` });

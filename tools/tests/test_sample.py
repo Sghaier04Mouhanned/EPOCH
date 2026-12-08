@@ -55,5 +55,5 @@ def test_cli_writes_a_backup(tmp_path):
     out = tmp_path / "backup.json"
     main(["--out", str(out), "--days", "3"])
     data = json.loads(out.read_text(encoding="utf-8"))
-    assert data["app"] == "epoch" and data["version"] == 1
+    assert data["app"] == "epoch" and data["version"] == 2
     assert data["sessions"] and all(s["plannedMs"] % MIN == 0 for s in data["sessions"])

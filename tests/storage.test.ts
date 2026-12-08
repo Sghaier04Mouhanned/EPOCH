@@ -5,6 +5,8 @@ import { buildBackup, importSessions, parseBackup } from '../src/storage/backup'
 import { memoryRepo } from './helpers';
 import { memoryStorage } from '../src/storage/kv';
 import { sessionId, toStored } from '../src/storage/sessions';
+import type { DayPlan } from '../src/study/plans';
+import type { Subject } from '../src/study/subjects';
 import { SETTINGS_KEY, loadSettings, sanitizeSettings, saveSettings } from '../src/storage/settings';
 
 const T0 = 1_700_000_000_000;
@@ -62,15 +64,39 @@ describe('backup', () => {
     completed: true,
   };
 
-  it('round-trips settings and sessions', () => {
-    const backup = buildBackup(DEFAULT_SETTINGS, [toStored(record)], T0);
-    expect(backup.exportedAt).toBe(new Date(T0).toISOString());
+  const math: Subject = { id: 'm', name: 'Math', colour: 0, archived: false, createdAt: T0 };
+  const plan: DayPlan = { day: '2023-11-14', items: [{ id: 'p1', subjectId: 'm', topic: 'Integrals', epochs: 4 }] };
+  const tagged: SessionRecord = { ...record, subjectId: 'm', topic: 'Integrals' };
+
+  it('round-trips settings, sessions, subjects and plans', () => {
+    const backup = buildBackup(DEFAULT_SETTINGS, [toStored(tagged)], [math], [plan], T0);
+    expect(backup).toMatchObject({ version: 2, exportedAt: new Date(T0).toISOString() });
     expect(parseBackup(JSON.stringify(backup))).toEqual({
       ok: true,
       settings: DEFAULT_SETTINGS,
-      sessions: [toStored(record)],
+      sessions: [toStored(tagged)],
+      subjects: [math],
+      plans: [plan],
       skipped: 0,
     });
+  });
+
+  it('still reads version 1 files, with no subjects or plans', () => {
+    const v1 = { app: 'epoch', version: 1, settings: {}, sessions: [record] };
+    expect(parseBackup(JSON.stringify(v1))).toMatchObject({ ok: true, sessions: [toStored(record)], subjects: [], plans: [] });
+  });
+
+  it('drops a subject the file does not contain from its sessions and plans', () => {
+    const file = buildBackup(DEFAULT_SETTINGS, [toStored(tagged)], [], [plan], T0);
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed).toMatchObject({ ok: true, sessions: [toStored(record)], plans: [] });
+  });
+
+  it('skips unreadable subjects and plans and counts them', () => {
+    const file = { ...buildBackup(DEFAULT_SETTINGS, [], [math], [plan], T0) } as Record<string, unknown>;
+    file.subjects = [math, { id: 'x', name: '', colour: 99 }];
+    file.plans = [plan, { day: 'tomorrow', items: [] }];
+    expect(parseBackup(JSON.stringify(file))).toMatchObject({ ok: true, subjects: [math], plans: [plan], skipped: 2 });
   });
 
   it('skips invalid sessions, drops unknown fields and recomputes ids', () => {

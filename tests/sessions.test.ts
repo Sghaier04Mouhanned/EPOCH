@@ -2,6 +2,8 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
+import { Dexie } from 'dexie';
+import { openPlanRepo, openSubjectRepo } from '../src/storage/db';
 import { openSessionRepo, toStored } from '../src/storage/sessions';
 
 const T0 = 1_700_000_000_000;
@@ -43,5 +45,35 @@ describe('session repo', () => {
     await repo.put(toStored(focus(T0, true)));
     const [only] = await repo.all();
     expect(only?.completed).toBe(true);
+  });
+});
+
+describe('database upgrade and the subject and plan stores', () => {
+  it('keeps every session when a version 1 database is opened at version 2', async () => {
+    const name = `upgrade-${++dbCount}`;
+    const v1 = new Dexie(name);
+    v1.version(1).stores({ sessions: 'id, startedAt' });
+    await v1.table('sessions').put(toStored(focus(T0)));
+    v1.close();
+
+    const repo = openSessionRepo(name);
+    expect(await repo.all()).toEqual([toStored(focus(T0))]);
+    expect(await openSubjectRepo(name).all()).toEqual([]);
+  });
+
+  it('stores subjects and plans; an empty plan removes the day', async () => {
+    const name = `stores-${++dbCount}`;
+    const subjects = openSubjectRepo(name);
+    const plans = openPlanRepo(name);
+    await subjects.put({ id: 'm', name: 'Math', colour: 0, archived: false, createdAt: 1 });
+    await plans.putMany([
+      { day: '2026-12-07', items: [{ id: 'a', subjectId: 'm', epochs: 2 }] },
+      { day: '2026-12-08', items: [{ id: 'b', subjectId: 'm', epochs: 3 }] },
+      { day: '2026-12-09', items: [{ id: 'c', subjectId: 'm', epochs: 1 }] },
+    ]);
+    expect((await subjects.all()).map((s) => s.name)).toEqual(['Math']);
+    expect((await plans.between('2026-12-08', '2026-12-09')).map((p) => p.day)).toEqual(['2026-12-08', '2026-12-09']);
+    await plans.put({ day: '2026-12-08', items: [] });
+    expect(await plans.get('2026-12-08')).toBeUndefined();
   });
 });

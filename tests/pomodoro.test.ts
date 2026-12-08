@@ -222,3 +222,50 @@ describe('pomodoro', () => {
     expect(t.record?.completed).toBe(true);
   });
 });
+
+describe('study target', () => {
+  const math = { subjectId: 'm', topic: 'Integrals' };
+
+  it('stamps the subject and topic on a completed focus record, not on breaks', () => {
+    let state = reduce(initialState(S), { type: 'target', target: math, now: T0 }, S).state;
+    const focusEnd = completePhase(state, T0);
+    expect(focusEnd.record).toMatchObject({ phase: 'focus', subjectId: 'm', topic: 'Integrals' });
+    state = focusEnd.state;
+    expect(state.target).toEqual(math); // kept across phases
+    const breakEnd = completePhase(state, focusEnd.endsAt);
+    expect(breakEnd.record).not.toHaveProperty('subjectId');
+  });
+
+  it('uses the choice in place when the session ends, so it can be picked after starting', () => {
+    const { records } = run(initialState(S), [
+      { type: 'start', now: T0 },
+      { type: 'target', target: { subjectId: 'p' }, now: T0 + 5 * MIN },
+      { type: 'tick', now: T0 + 25 * MIN },
+    ]);
+    expect(records[0]).toMatchObject({ subjectId: 'p' });
+    expect(records[0]).not.toHaveProperty('topic');
+  });
+
+  it('tags interrupted focus sessions too', () => {
+    const { records } = run(initialState(S), [
+      { type: 'target', target: math, now: T0 },
+      { type: 'start', now: T0 },
+      { type: 'skip', now: T0 + 10 * MIN },
+    ]);
+    expect(records[0]).toMatchObject({ completed: false, subjectId: 'm' });
+  });
+
+  it('clears the subject and keeps the same state when nothing changes', () => {
+    const chosen = reduce(initialState(S), { type: 'target', target: math, now: T0 }, S).state;
+    expect(reduce(chosen, { type: 'target', target: { ...math }, now: T0 }, S).state).toBe(chosen);
+    const cleared = reduce(chosen, { type: 'target', target: undefined, now: T0 }, S).state;
+    expect(cleared).not.toHaveProperty('target');
+  });
+
+  it('applies a choice made just as a session ends to the next one', () => {
+    const running = reduce(reduce(initialState(S), { type: 'target', target: math, now: T0 }, S).state, { type: 'start', now: T0 }, S).state;
+    const t = reduce(running, { type: 'target', target: { subjectId: 'p' }, now: T0 + 25 * MIN }, S);
+    expect(t.record).toMatchObject({ subjectId: 'm' });
+    expect(t.state.target).toEqual({ subjectId: 'p' });
+  });
+});

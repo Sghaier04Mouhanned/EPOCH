@@ -1,12 +1,13 @@
-// Session history in IndexedDB (via Dexie).
+// Session history in IndexedDB (see db.ts).
 //
 // Each session's id is derived from its content (start time + phase), so
 // writing the same session twice is a no-op. That makes two open tabs, a
 // catch-up after reopening, and re-importing a backup all safe to repeat.
 
-import { Dexie, type EntityTable } from 'dexie';
 import type { SessionRecord } from '../engine/pomodoro';
+import { cleanTopic } from '../study/subjects';
 import { isPhase } from './activeTimer';
+import { epochDb } from './db';
 import { isFiniteNumber, isRecord } from './kv';
 
 export interface StoredSession extends SessionRecord {
@@ -32,8 +33,21 @@ export function isSessionRecord(x: unknown): x is SessionRecord {
     x.plannedMs > 0 &&
     isFiniteNumber(x.actualMs) &&
     x.actualMs >= 0 &&
-    typeof x.completed === 'boolean'
+    typeof x.completed === 'boolean' &&
+    (x.subjectId === undefined || (typeof x.subjectId === 'string' && x.subjectId.length > 0 && x.subjectId.length <= 64)) &&
+    (x.topic === undefined || (typeof x.topic === 'string' && cleanTopic(x.topic) === x.topic))
   );
+}
+
+/** Only the fields a session has, so hand-edited or old files carry nothing extra into storage. */
+export function pickSession(x: SessionRecord): SessionRecord {
+  const { phase, startedAt, endedAt, plannedMs, actualMs, completed, subjectId, topic } = x;
+  const record: SessionRecord = { phase, startedAt, endedAt, plannedMs, actualMs, completed };
+  if (phase === 'focus' && subjectId) {
+    record.subjectId = subjectId;
+    if (topic) record.topic = topic;
+  }
+  return record;
 }
 
 export interface SessionRepo {
@@ -46,11 +60,8 @@ export interface SessionRepo {
   clear(): Promise<void>;
 }
 
-type SessionDb = Dexie & { sessions: EntityTable<StoredSession, 'id'> };
-
-export function openSessionRepo(name = 'epoch'): SessionRepo {
-  const db = new Dexie(name) as SessionDb;
-  db.version(1).stores({ sessions: 'id, startedAt' });
+export function openSessionRepo(name?: string): SessionRepo {
+  const db = epochDb(name);
 
   return {
     async put(session) {

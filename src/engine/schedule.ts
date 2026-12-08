@@ -45,3 +45,23 @@ export function upcoming(state: PomodoroState, settings: Settings, now: number, 
   }
   return plan;
 }
+
+/**
+ * How long `epochs` focus sessions take back to back, with the breaks between
+ * them (not after the last), starting from a cycle with `completedInCycle`
+ * focus sessions already done.
+ */
+export function epochsSpanMs(epochs: number, completedInCycle: number, settings: Settings): number {
+  let total = 0;
+  let done = completedInCycle;
+  for (let i = 0; i < epochs; i++) {
+    total += phaseDurationMs('focus', settings);
+    done += 1;
+    if (i < epochs - 1) {
+      const next = phaseAfter('focus', done, settings);
+      total += phaseDurationMs(next.phase, settings);
+      if (next.phase === 'longBreak') done = 0;
+    }
+  }
+  return total;
+}

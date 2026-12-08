@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, initialState, reduce, type PomodoroState } from '../src/engine/pomodoro';
-import { upcoming } from '../src/engine/schedule';
+import { epochsSpanMs, upcoming } from '../src/engine/schedule';
 
 const T0 = 1_700_000_000_000;
 const MIN = 60_000;
@@ -42,5 +42,17 @@ describe('upcoming', () => {
       ['focus', 1],
       ['shortBreak', undefined],
     ]);
+  });
+});
+
+describe('epochsSpanMs', () => {
+  it('adds the breaks between epochs, with a long break when the cycle fills', () => {
+    expect(epochsSpanMs(1, 0, S)).toBe(25 * MIN);
+    expect(epochsSpanMs(2, 0, S)).toBe(55 * MIN);
+    // 4 epochs from a fresh cycle: 4 x 25 + 3 short breaks.
+    expect(epochsSpanMs(4, 0, S)).toBe(115 * MIN);
+    // 2 epochs with 3 already done: the 4th is followed by a long break.
+    expect(epochsSpanMs(2, 3, S)).toBe((25 + 15 + 25) * MIN);
+    expect(epochsSpanMs(0, 0, S)).toBe(0);
   });
 });

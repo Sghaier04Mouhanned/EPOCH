@@ -16,6 +16,7 @@ import {
   type PomodoroState,
   type SessionRecord,
   type Settings,
+  type StudyTarget,
   type Transition,
 } from '../engine/pomodoro';
 import { loadActiveTimer, saveActiveTimer } from '../storage/activeTimer';
@@ -42,7 +43,7 @@ export interface TimerStoreDeps {
   onError?: (error: unknown) => void;
 }
 
-type Command = Exclude<Action['type'], 'tick'>;
+type Command = Exclude<Action['type'], 'tick' | 'target'>;
 
 export function createTimerStore(deps: TimerStoreDeps) {
   const { storage, sessions } = deps;
@@ -147,6 +148,12 @@ export function createTimerStore(deps: TimerStoreDeps) {
     resume: () => dispatch('resume'),
     skip: () => dispatch('skip'),
     reset: () => dispatch('reset'),
+
+    /** Choose what is being studied (or nothing). Applies to the session in progress when it ends. */
+    setTarget(target: StudyTarget | undefined) {
+      const at = now();
+      commit(reduce(state, { type: 'target', target, now: at }, settings), at, true);
+    },
     tick: () => dispatch('tick'),
 
     updateSettings(patch: Partial<Settings>) {

@@ -4,6 +4,10 @@
 // `reduce` is a pure function. It never reads the clock, plays sounds or
 // writes storage; it returns the next state plus, when a phase ends, a
 // `SessionRecord` for the caller to persist and react to (alarm, stats).
+//
+// The state also carries what is being studied (a subject and an optional
+// topic). It is the person's choice, kept across phases until they change it,
+// and copied onto each focus record when that focus ends.
 
 import * as countdown from './countdown';
 import type { Countdown } from './countdown';
@@ -28,11 +32,19 @@ export const DEFAULT_SETTINGS: Settings = {
   autoStartFocus: false,
 };
 
+/** What the person is studying: a subject (by id) and, optionally, a topic within it. */
+export interface StudyTarget {
+  subjectId: string;
+  topic?: string;
+}
+
 export interface PomodoroState {
   phase: Phase;
   countdown: Countdown;
   /** Focus sessions completed since the last long break. */
   completedInCycle: number;
+  /** What is being studied; absent means no subject. */
+  target?: StudyTarget;
 }
 
 export interface SessionRecord {
@@ -44,6 +56,9 @@ export interface SessionRecord {
   actualMs: number;
   /** True only when the countdown ran to zero; false when skipped or reset. */
   completed: boolean;
+  /** Focus records only: the subject and topic being studied when the session ended. */
+  subjectId?: string;
+  topic?: string;
 }
 
 export type Action =
@@ -52,7 +67,8 @@ export type Action =
   | { type: 'resume'; now: number }
   | { type: 'tick'; now: number }
   | { type: 'skip'; now: number }
-  | { type: 'reset'; now: number };
+  | { type: 'reset'; now: number }
+  | { type: 'target'; target: StudyTarget | undefined; now: number };
 
 export interface Transition {
   state: PomodoroState;
@@ -93,7 +109,9 @@ export function reduce(state: PomodoroState, action: Action, settings: Settings)
   // action. Otherwise a pause or skip landing between the end and the next
   // tick would freeze it at 0:00 or throw away a finished session.
   if (c.status === 'running' && countdown.isDone(c, action.now)) {
-    return complete(state, c, action.now, settings);
+    const done = complete(state, c, action.now, settings);
+    // A new choice made at that moment applies from the next session on.
+    return action.type === 'target' ? { ...done, state: withTarget(done.state, action.target) } : done;
   }
   switch (action.type) {
     case 'start':
@@ -114,11 +132,33 @@ export function reduce(state: PomodoroState, action: Action, settings: Settings)
         state: { ...state, countdown: countdown.idle(phaseDurationMs(state.phase, settings)) },
         record: interruptedRecord(state, action.now),
       };
+    case 'target':
+      return { state: withTarget(state, action.target) };
   }
 }
 
 function withCountdown(state: PomodoroState, next: Countdown): PomodoroState {
   return next === state.countdown ? state : { ...state, countdown: next };
+}
+
+function sameTarget(a: StudyTarget | undefined, b: StudyTarget | undefined): boolean {
+  return a?.subjectId === b?.subjectId && a?.topic === b?.topic;
+}
+
+function withTarget(state: PomodoroState, target: StudyTarget | undefined): PomodoroState {
+  if (sameTarget(state.target, target)) return state;
+  const next = { ...state };
+  if (target) next.target = target.topic ? { subjectId: target.subjectId, topic: target.topic } : { subjectId: target.subjectId };
+  else delete next.target;
+  return next;
+}
+
+/** The subject and topic to stamp on a record: focus sessions only. */
+function tagged(state: PomodoroState): Pick<SessionRecord, 'subjectId' | 'topic'> {
+  if (state.phase !== 'focus' || !state.target) return {};
+  return state.target.topic
+    ? { subjectId: state.target.subjectId, topic: state.target.topic }
+    : { subjectId: state.target.subjectId };
 }
 
 function complete(
@@ -136,6 +176,7 @@ function complete(
     plannedMs: c.durationMs,
     actualMs: c.durationMs,
     completed: true,
+    ...tagged(state),
   };
   const completedInCycle = state.phase === 'focus' ? state.completedInCycle + 1 : state.completedInCycle;
   const next = advance(state, completedInCycle, settings);
@@ -171,7 +212,9 @@ export function phaseAfter(
 /** Move to the idle countdown of the phase after the current one. */
 function advance(state: PomodoroState, completedInCycle: number, settings: Settings): PomodoroState {
   const next = phaseAfter(state.phase, completedInCycle, settings);
-  return { ...next, countdown: countdown.idle(phaseDurationMs(next.phase, settings)) };
+  const advanced: PomodoroState = { ...next, countdown: countdown.idle(phaseDurationMs(next.phase, settings)) };
+  if (state.target) advanced.target = state.target;
+  return advanced;
 }
 
 function interruptedRecord(state: PomodoroState, now: number): SessionRecord | undefined {
@@ -186,5 +229,6 @@ function interruptedRecord(state: PomodoroState, now: number): SessionRecord | u
     plannedMs: c.durationMs,
     actualMs,
     completed: false,
+    ...tagged(state),
   };
 }

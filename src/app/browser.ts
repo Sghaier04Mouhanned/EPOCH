@@ -3,6 +3,7 @@
 
 import { ALERT_PREFS_KEY, connectAlerts, createAlertPrefs, type AlertPrefsStore } from '../alerts/browser';
 import { ACTIVE_TIMER_KEY } from '../storage/activeTimer';
+import { openPlanRepo, openSubjectRepo, type PlanRepo, type SubjectRepo } from '../storage/db';
 import { browserStorage, type KeyValueStorage } from '../storage/kv';
 import { openSessionRepo, type SessionRepo } from '../storage/sessions';
 import { SETTINGS_KEY } from '../storage/settings';
@@ -14,11 +15,13 @@ const CHANNEL = 'epoch';
 export interface BrowserApp {
   store: TimerStore;
   sessions: SessionRepo;
+  subjects: SubjectRepo;
+  plans: PlanRepo;
   storage: KeyValueStorage;
   alertPrefs: AlertPrefsStore;
-  /** Call `listener` whenever session history changes in this tab or another. */
+  /** Call `listener` whenever stored data (sessions, subjects, plans) changes in this tab or another. */
   watchHistory(listener: () => void): () => void;
-  /** Announce a change made outside the timer (an import, a delete) here and in other tabs. */
+  /** Announce a change made outside the timer (a plan, a subject, an import, a delete) here and in other tabs. */
   historyChanged(): void;
 }
 
@@ -40,6 +43,8 @@ export function createBrowserApp(now?: () => number): BrowserApp {
   return {
     store,
     sessions,
+    subjects: openSubjectRepo(),
+    plans: openPlanRepo(),
     storage,
     alertPrefs: createAlertPrefs(storage),
     historyChanged,

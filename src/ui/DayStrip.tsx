@@ -1,8 +1,11 @@
 // Today as a time axis, with each session drawn at its real start and length.
+// Focus blocks take their subject's colour (the accent when there is none).
 // Positioned HTML rather than SVG, so labels keep their size at every width.
 
 import type { SessionRecord } from '../engine/pomodoro';
+import type { Subject } from '../study/subjects';
 import { formatTime } from './format';
+import { studyLabel, subjectStyle } from './subjectStyle';
 import { useWidth } from './useWidth';
 
 export interface LiveBlock {
@@ -11,6 +14,7 @@ export interface LiveBlock {
   elapsedEnd: number;
   endsAt: number;
   isFocus: boolean;
+  subjectId?: string;
 }
 
 type Kind = 'focus' | 'early' | 'break' | 'planned';
@@ -51,8 +55,9 @@ export function DayStrip(props: {
   live?: LiveBlock;
   now: number;
   dayStart: number;
+  subjects: Map<string, Subject>;
 }) {
-  const { sessions, live, now, dayStart } = props;
+  const { sessions, live, now, dayStart, subjects } = props;
   const { from, to } = axisRange(sessions, now, live, dayStart);
   const span = to - from;
   const x = (t: number) => `${((Math.min(Math.max(t, from), to) - from) / span) * 100}%`;
@@ -66,21 +71,33 @@ export function DayStrip(props: {
   const ticks: number[] = [];
   for (let t = from; t <= to; t += step * HOUR) ticks.push(t);
 
+  const subjectOf = (id: string | undefined) => (id ? subjects.get(id) : undefined);
   const kinds = new Set<Kind>(sessions.map(kindOf));
   if (live?.isFocus) kinds.add('focus');
   if (live && !live.isFocus) kinds.add('break');
   if (live) kinds.add('planned');
+  // The legend names each subject on the strip; "Focus" only stands for untagged focus.
+  const shown = [...new Set([...sessions.filter((s) => s.phase === 'focus').map((s) => s.subjectId), ...(live?.isFocus ? [live.subjectId] : [])])];
+  const legendSubjects = shown.map(subjectOf).filter((s): s is Subject => Boolean(s));
+  const untaggedFocus = shown.some((id) => !subjectOf(id));
+  const blockClass = (kind: Kind, subjectId?: string) => `block block-${kind}${subjectOf(subjectId) ? ' has-subject' : ''}`;
 
   return (
     <figure ref={ref} className="strip" aria-label="Today's sessions on a timeline">
       {kinds.size > 0 && (
         <figcaption className="legend">
+          {legendSubjects.map((s) => (
+            <span key={s.id} style={subjectStyle(s)}>
+              <i className="swatch block-focus has-subject" aria-hidden="true" />
+              {s.name}
+            </span>
+          ))}
           {(['focus', 'early', 'break', 'planned'] as const)
-            .filter((k) => kinds.has(k))
+            .filter((k) => kinds.has(k) && (k !== 'focus' || untaggedFocus))
             .map((k) => (
               <span key={k}>
                 <i className={`swatch block-${k}`} aria-hidden="true" />
-                {KIND_LABEL[k]}
+                {k === 'focus' && legendSubjects.length ? 'No subject' : KIND_LABEL[k]}
               </span>
             ))}
         </figcaption>
@@ -89,20 +106,20 @@ export function DayStrip(props: {
         {sessions.map((s) => (
           <span
             key={`${s.startedAt}-${s.phase}`}
-            className={`block block-${kindOf(s)}`}
-            style={{ left: x(s.startedAt), width: w(s.startedAt, s.endedAt) }}
-            title={`${KIND_LABEL[kindOf(s)]} · ${formatTime(s.startedAt)}–${formatTime(s.endedAt)}`}
+            className={blockClass(kindOf(s), s.subjectId)}
+            style={{ left: x(s.startedAt), width: w(s.startedAt, s.endedAt), ...subjectStyle(subjectOf(s.subjectId)) }}
+            title={`${s.phase === 'focus' ? studyLabel(subjectOf(s.subjectId), s.topic, 'Focus') : KIND_LABEL.break}${s.phase === 'focus' && !s.completed ? ' (stopped early)' : ''} · ${formatTime(s.startedAt)}–${formatTime(s.endedAt)}`}
           />
         ))}
         {live && (
           <>
             <span
-              className="block block-planned"
-              style={{ left: x(live.startedAt), width: w(live.startedAt, live.endsAt) }}
+              className={blockClass('planned', live.isFocus ? live.subjectId : undefined)}
+              style={{ left: x(live.startedAt), width: w(live.startedAt, live.endsAt), ...subjectStyle(subjectOf(live.isFocus ? live.subjectId : undefined)) }}
             />
             <span
-              className={`block ${live.isFocus ? 'block-focus' : 'block-break'}`}
-              style={{ left: x(live.startedAt), width: w(live.startedAt, live.elapsedEnd) }}
+              className={blockClass(live.isFocus ? 'focus' : 'break', live.isFocus ? live.subjectId : undefined)}
+              style={{ left: x(live.startedAt), width: w(live.startedAt, live.elapsedEnd), ...subjectStyle(subjectOf(live.isFocus ? live.subjectId : undefined)) }}
             />
           </>
         )}
