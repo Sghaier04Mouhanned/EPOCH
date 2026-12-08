@@ -9,6 +9,7 @@ import { computeRange, type RangeStats } from '../stats/range';
 import { planVsReality, timeBySubject } from '../stats/subjects';
 import { dayKey } from '../study/plans';
 import { BySubjectPanel, PlanRealityPanel } from './SubjectPanels';
+import { WrapTeaser } from './WrappedRoute';
 import { DayColumns } from './DayColumns';
 import { formatDuration, plural } from './format';
 import { Heatmap } from './Heatmap';
@@ -85,6 +86,8 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </button>
         </p>
       )}
+
+      <WrapTeaser app={app} now={now} />
 
       <div className="grid">
         <section className="panel kpis" aria-label={`Totals ${rangeLabel}`}>

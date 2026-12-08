@@ -8,8 +8,9 @@ import { PHASE_LABEL, formatCountdown } from './format';
 import { SettingsScreen } from './SettingsScreen';
 import { StatsScreen } from './StatsScreen';
 import { TimerScreen } from './TimerScreen';
+import { WrappedRoute } from './WrappedRoute';
 
-type Route = 'timer' | 'stats' | 'settings';
+type Route = 'timer' | 'stats' | 'settings' | 'wrapped';
 
 const ROUTES: { id: Route; label: string; href: string }[] = [
   { id: 'timer', label: 'Timer', href: '#/' },
@@ -19,7 +20,7 @@ const ROUTES: { id: Route; label: string; href: string }[] = [
 
 function readRoute(): Route {
   const hash = location.hash.replace(/^#\/?/, '');
-  return hash === 'stats' || hash === 'settings' ? hash : 'timer';
+  return hash === 'stats' || hash === 'settings' || hash === 'wrapped' ? hash : 'timer';
 }
 
 function useRoute(): Route {
@@ -47,8 +48,9 @@ export function App({ app }: { app: BrowserApp }) {
 
   return (
     <>
+      {route === 'wrapped' && !focusRunning && <WrappedRoute app={app} now={now} />}
       {overlay.mounted && <FocusOverlay store={app.store} state={state} now={now} leaving={overlay.leaving} />}
-      <header className={focusRunning ? 'topbar is-behind' : 'topbar'} inert={focusRunning}>
+      <header className={focusRunning || route === 'wrapped' ? 'topbar is-behind' : 'topbar'} inert={focusRunning || route === 'wrapped'}>
         <div className="topbar-inner">
           <a className="wordmark" href="#/">
             <Mark />
@@ -56,16 +58,16 @@ export function App({ app }: { app: BrowserApp }) {
           </a>
           <nav aria-label="Main">
             {ROUTES.map((r) => (
-              <a key={r.id} href={r.href} aria-current={route === r.id ? 'page' : undefined}>
+              <a key={r.id} href={r.href} aria-current={route === r.id || (route === 'wrapped' && r.id === 'stats') ? 'page' : undefined}>
                 {r.label}
               </a>
             ))}
           </nav>
         </div>
       </header>
-      <main className={focusRunning ? 'canvas is-behind' : 'canvas'} inert={focusRunning}>
+      <main className={focusRunning || route === 'wrapped' ? 'canvas is-behind' : 'canvas'} inert={focusRunning || route === 'wrapped'}>
         {route === 'timer' && <TimerScreen app={app} snapshot={snapshot} />}
-        {route === 'stats' && <StatsScreen app={app} snapshot={snapshot} />}
+        {(route === 'stats' || route === 'wrapped') && <StatsScreen app={app} snapshot={snapshot} />}
         {route === 'settings' && <SettingsScreen app={app} snapshot={snapshot} />}
       </main>
     </>

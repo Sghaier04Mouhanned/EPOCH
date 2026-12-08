@@ -1503,6 +1503,288 @@ body.is-locked {
   margin-top: auto;
 }
 
+/*
+ * ---- Epoch Wrapped ----
+ * A page, not an app screen: whole fields of colour and type set large (the
+ * taste skill's page rules). The fields are darker steps of the subject
+ * palette, the same in both themes, so white text holds 4.5:1 on all of them.
+ */
+
+:root {
+  --wrap-0: #0f6e64;
+  --wrap-1: #8a5d07;
+  --wrap-2: #a8355a;
+  --wrap-3: #1d649e;
+  --wrap-4: #276f30;
+  --wrap-5: #a44a16;
+  --wrap-6: #735c38;
+  --wrap-7: #4a5c71;
+  --wrap-accent: #4b55b8;
+  --wrap-ink: #0b0c10;
+}
+
+.wrapped {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 72px 24px 64px;
+  overflow: hidden;
+  color: #ffffff;
+  background: var(--wrap-bg);
+  transition: background-color 420ms ease;
+}
+
+.wrap-field-accent { --wrap-bg: var(--wrap-accent); }
+.wrap-field-ink { --wrap-bg: var(--wrap-ink); }
+.wrap-field-0 { --wrap-bg: var(--wrap-0); }
+.wrap-field-1 { --wrap-bg: var(--wrap-1); }
+.wrap-field-2 { --wrap-bg: var(--wrap-2); }
+.wrap-field-3 { --wrap-bg: var(--wrap-3); }
+.wrap-field-4 { --wrap-bg: var(--wrap-4); }
+.wrap-field-5 { --wrap-bg: var(--wrap-5); }
+.wrap-field-6 { --wrap-bg: var(--wrap-6); }
+.wrap-field-7 { --wrap-bg: var(--wrap-7); }
+
+.wrap-progress {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  right: 120px;
+  display: flex;
+  gap: 6px;
+}
+
+.wrap-progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  transition: background-color 300ms ease;
+}
+
+.wrap-progress .is-seen {
+  background: #ffffff;
+}
+
+.wrap-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 3;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font: 500 14px/1 var(--font);
+  cursor: pointer;
+}
+
+.wrap-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* The two halves of the screen are the previous and next controls. */
+.wrap-zone {
+  position: absolute;
+  top: 56px;
+  bottom: 0;
+  z-index: 1;
+  width: 50%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wrap-zone-prev {
+  left: 0;
+}
+
+.wrap-zone-next {
+  right: 0;
+}
+
+.wrap-zone:disabled {
+  cursor: default;
+}
+
+.wrap-zone:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -6px;
+  border-radius: 16px;
+}
+
+.wrapped :focus-visible {
+  outline-color: #ffffff;
+}
+
+.wrap-card {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 100%);
+  display: grid;
+  gap: 20px;
+  pointer-events: none; /* taps pass through to the halves underneath */
+}
+
+.wrap-card > * {
+  animation: wrap-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wrap-card > :nth-child(3) { animation-delay: 80ms; }
+.wrap-card > :nth-child(4) { animation-delay: 160ms; }
+.wrap-card > :nth-child(5) { animation-delay: 240ms; }
+.wrap-card > :nth-child(6) { animation-delay: 320ms; }
+
+@keyframes wrap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The intro's ring sits to the right of the year, out of the text's flow. */
+.wrap-ring {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: clamp(200px, 28vw, 340px);
+  transform: translateY(-50%);
+}
+
+.wrap-card > .wrap-ring {
+  animation: wrap-ring-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes wrap-ring-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) rotate(-30deg) scale(0.92);
+  }
+}
+
+@media (max-width: 760px) {
+  .wrap-ring {
+    display: none;
+  }
+}
+
+.wrap-kicker {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.wrap-huge {
+  margin: 0;
+  font-size: clamp(96px, 20vw, 220px);
+  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+.wrap-unit {
+  font-size: 0.3em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.wrap-big {
+  margin: 0;
+  font-size: clamp(48px, 9vw, 104px);
+  line-height: 0.95;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.wrap-lead {
+  max-width: 32ch;
+  margin: 0;
+  font-size: clamp(20px, 2.6vw, 28px);
+  line-height: 1.3;
+}
+
+.wrap-note {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.wrap-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.wrap-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.wrap-facts {
+  margin: 0;
+  display: grid;
+  gap: 24px;
+}
+
+.wrap-facts dt {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.wrap-facts dd {
+  margin: 2px 0 0;
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.wrap-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wrap-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+}
+
+.wrap-teaser {
+  grid-column: span 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: var(--gap);
+}
+
+.wrap-teaser-text {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.wrap-teaser-open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 /* ---- Stats: by subject, plan vs reality ---- */
 
 .subject-bars,
@@ -1871,6 +2153,15 @@ body.is-locked {
     grid-column: 1 / -1;
   }
 
+  .wrap-teaser {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wrapped {
+    padding: 64px 20px 56px;
+  }
+
   .plan-row {
     grid-template-columns: 8px minmax(0, 1fr) auto;
   }
@@ -1970,8 +2261,14 @@ body.is-locked {
   }
 
   .focus-digits,
-  .slot-char.rolls {
+  .slot-char.rolls,
+  .wrap-card > * {
     animation: none;
+  }
+
+  .wrapped,
+  .wrap-progress span {
+    transition: none;
   }
 
 
