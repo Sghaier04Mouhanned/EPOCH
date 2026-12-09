@@ -1,0 +1,138 @@
+{
+ "year": 2026,
+ "partial": true,
+ "focusedMs": 229698460,
+ "epochs": 143,
+ "activeDays": 18,
+ "daysElapsed": 21,
+ "firstDay": "2026-10-04",
+ "subjects": [
+  {
+   "subjectId": "history",
+   "focusedMs": 72931984,
+   "epochs": 44,
+   "topics": [
+    {
+     "topic": "Cold War",
+     "focusedMs": 40238281
+    },
+    {
+     "topic": "World War I",
+     "focusedMs": 11433158
+    }
+   ]
+  },
+  {
+   "subjectId": "english",
+   "focusedMs": 68811810,
+   "epochs": 44,
+   "topics": [
+    {
+     "topic": "Essay writing",
+     "focusedMs": 24000000
+    },
+    {
+     "topic": "Grammar",
+     "focusedMs": 7879848
+    }
+   ]
+  },
+  {
+   "subjectId": "math",
+   "focusedMs": 36512429,
+   "epochs": 22,
+   "topics": [
+    {
+     "topic": "Limits",
+     "focusedMs": 18208262
+    },
+    {
+     "topic": "Integrals",
+     "focusedMs": 6000000
+    }
+   ]
+  },
+  {
+   "subjectId": "physics",
+   "focusedMs": 30929674,
+   "epochs": 20,
+   "topics": [
+    {
+     "topic": "Optics",
+     "focusedMs": 9000000
+    },
+    {
+     "topic": "Mechanics",
+     "focusedMs": 7500000
+    },
+    {
+     "topic": "Waves",
+     "focusedMs": 6483837
+    }
+   ]
+  }
+ ],
+ "topTopic": {
+  "subjectId": "history",
+  "topic": "Cold War",
+  "epochs": 24,
+  "focusedMs": 40238281
+ },
+ "personality": "steady",
+ "habits": {
+  "activeShare": 0.8571428571428571,
+  "averagePerActiveDayMs": 12761025.555555556,
+  "earlyShare": 0.27280394043564765,
+  "lateShare": 0.0,
+  "weekendShare": 0.345383834963456,
+  "subjectCount": 4
+ },
+ "golden": {
+  "weekday": 3,
+  "hour": 9,
+  "focusedMs": 9445837
+ },
+ "bigDay": {
+  "day": "2026-10-11",
+  "focusedMs": 16500000
+ },
+ "longestStreak": 9,
+ "busiestMonth": {
+  "month": 9,
+  "focusedMs": 229698460
+ },
+ "plans": {
+  "days": 16,
+  "daysDone": 0,
+  "planned": 141,
+  "achieved": 107,
+  "bySubject": [
+   {
+    "subjectId": "history",
+    "planned": 55,
+    "achieved": 41,
+    "done": 41
+   },
+   {
+    "subjectId": "english",
+    "planned": 37,
+    "achieved": 31,
+    "done": 32
+   },
+   {
+    "subjectId": "physics",
+    "planned": 28,
+    "achieved": 18,
+    "done": 20
+   },
+   {
+    "subjectId": "math",
+    "planned": 21,
+    "achieved": 17,
+    "done": 18
+   }
+  ]
+ },
+ "growth": null,
+ "newSubjects": 4
+}

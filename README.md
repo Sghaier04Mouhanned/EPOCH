@@ -5,8 +5,21 @@ your history stays on your device. Installable as an app and works offline.
 
 **Use it:** https://epoch.mouhannedsghaier2004.workers.dev
 
-> Status: first release: timer, stats, settings, backups, sounds and notifications, light and
-> dark themes, offline install.
+> Status: timer, stats, settings, backups, sounds and notifications, light and dark themes,
+> offline install, subjects and daily plans, and a year-end Wrapped.
+
+## What it does
+
+- **Timer.** Focus sessions ("epochs") with short breaks and a long break every few. While focus
+  runs, the countdown fills the window with only a Pause button.
+- **Subjects and plans.** Name your subjects (Math, Physics) with free-text topics (Integrals),
+  and plan each day: which subjects, which topics, how many epochs. You choose what to study next;
+  each finished epoch is saved with the subject and topic you had picked.
+- **Stats.** Time per day, weekday and hour, streaks, time by subject and topic, and how your
+  plans compared with what you did.
+- **Wrapped.** In December and January, a story of your calendar year: total focus, top subjects
+  and topic, study personality, golden hour, biggest day, streak, plans and growth. It is computed
+  in your browser and never shared.
 
 ## How it works
 
@@ -15,12 +28,13 @@ src/engine/     Timer logic in plain TypeScript, no UI code
   countdown.ts    one countdown, computed from timestamps (stays accurate in background tabs)
   pomodoro.ts     focus → short break cycle, long break every N sessions, session records
   schedule.ts     the next phases with projected clock times
-src/storage/    localStorage (settings, running timer) and IndexedDB (session history)
+src/study/      subjects, topics and day plans, and how epochs count toward a plan
+src/storage/    localStorage (settings, running timer) and IndexedDB (sessions, subjects, plans)
 src/app/        the timer store, browser wiring (ticks, tab sync) and React hooks
 src/alerts/     end-of-phase chime and notification, played by exactly one open tab
-src/stats/      day totals, streaks, ranges, weekday and hour-of-day breakdowns
+src/stats/      day totals, streaks, ranges, weekday and hour breakdowns, subjects, Wrapped
 src/ui/         the React screens
-tools/          Python tooling: study report, chimes, icons, sample history
+tools/          Python tooling: study report, Wrapped, chimes, icons, sample history
 fixtures/       sample-backup.json, written by tools/ and used in development and tests
 tests/          Vitest tests
 ```
@@ -52,9 +66,16 @@ report, which reads a backup downloaded from Settings:
 uv run --project tools epoch-stats epoch-backup-2026-10-24.json --days 30
 ```
 
+`epoch-wrap` prints the same year in review as the app's Wrapped, from a backup:
+
+```bash
+uv run --project tools epoch-wrap epoch-backup-2026-12-09.json --year 2026
+```
+
 The others build the app's assets (`epoch-chime`, `epoch-icons`, `epoch-sample`) and are covered by
-`uv run --project tools pytest tools`. The app and the report compute the same figures; a contract
-test in each language checks them against `fixtures/sample-stats-30d.json`.
+`uv run --project tools pytest tools`. The app and the Python reports compute the same figures; a
+contract test in each language checks them against `fixtures/sample-stats-30d.json` and
+`fixtures/sample-wrap-2026.json`.
 
 ## Deployment
 

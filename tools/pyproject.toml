@@ -11,6 +11,7 @@ epoch-chime = "epoch_tools.chime:main"
 epoch-sample = "epoch_tools.sample:main"
 epoch-icons = "epoch_tools.icons:main"
 epoch-stats = "epoch_tools.stats:main"
+epoch-wrap = "epoch_tools.wrap:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]

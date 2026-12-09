@@ -31,6 +31,9 @@ class Session:
     planned_ms: int
     actual_ms: int
     completed: bool
+    # Backup v2: focus sessions may name a subject (by id) and a topic.
+    subject_id: str | None = None
+    topic: str | None = None
 
 
 @dataclass
@@ -77,6 +80,8 @@ def load(path: Path) -> tuple[list[Session], int]:
             and s["plannedMs"] > 0
             and s["actualMs"] >= 0
             and isinstance(s.get("completed"), bool)
+            and (s.get("subjectId") is None or isinstance(s["subjectId"], str))
+            and (s.get("topic") is None or isinstance(s["topic"], str))
         )
         if not ok:
             skipped += 1
@@ -89,6 +94,8 @@ def load(path: Path) -> tuple[list[Session], int]:
                 s["plannedMs"],
                 s["actualMs"],
                 s["completed"],
+                (s.get("subjectId") or None) if s["phase"] == "focus" else None,
+                (s.get("topic") or None) if s["phase"] == "focus" and s.get("subjectId") else None,
             )
         )
     return sorted(sessions, key=lambda s: s.started_at), skipped
