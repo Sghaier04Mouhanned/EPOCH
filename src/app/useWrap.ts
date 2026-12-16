@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { computeWrap, type WrapData } from '../stats/wrap';
 import type { Subject } from '../study/subjects';
 import type { BrowserApp } from './browser';
@@ -18,6 +18,9 @@ export function useWrap(app: BrowserApp, year: number, now: number): Loadable<Wr
   const [version, setVersion] = useState(0);
   // Recompute once a day at most while open; the clock's minute ticks don't matter here.
   const day = new Date(now).toDateString();
+  // The app's clock, not Date.now(): the same moment the rest of the screen shows.
+  const nowRef = useRef(now);
+  nowRef.current = now;
 
   useEffect(() => app.watchHistory(() => setVersion((v) => v + 1)), [app]);
 
@@ -28,7 +31,7 @@ export function useWrap(app: BrowserApp, year: number, now: number): Loadable<Wr
         await app.store.flush();
         const [sessions, plans, subjects] = await Promise.all([app.sessions.all(), app.plans.all(), app.subjects.all()]);
         if (cancelled) return;
-        const at = Date.now();
+        const at = nowRef.current;
         const from = new Date(year, 0, 1).getTime();
         const epochs = sessions.filter(
           (s) => s.phase === 'focus' && s.completed && s.startedAt >= from && s.startedAt < new Date(year + 1, 0, 1).getTime(),

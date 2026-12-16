@@ -2415,6 +2415,12 @@ body.is-locked {
     flex: 1 1 100%;
   }
 
+  /* In the Wrapped card's column, a 100% basis would squash the button's height. */
+  .wrap-teaser-open {
+    flex: none;
+    justify-content: center;
+  }
+
   .btn-secondary {
     flex: 1 1 auto;
   }
