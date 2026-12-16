@@ -21,8 +21,11 @@ const subjects: Subject[] = [
 ];
 
 describe('wrapYear', () => {
-  it('wraps the current year in December and the last one in January, nothing in between', () => {
-    expect(wrapYear(new Date(2026, 11, 8).getTime())).toBe(2026);
+  it('opens on 27 December, stays through January, and is closed the rest of the year', () => {
+    expect(wrapYear(new Date(2026, 11, 8).getTime())).toBeUndefined();
+    expect(wrapYear(new Date(2026, 11, 26, 23, 59).getTime())).toBeUndefined();
+    expect(wrapYear(new Date(2026, 11, 27).getTime())).toBe(2026);
+    expect(wrapYear(new Date(2026, 11, 31, 23, 59).getTime())).toBe(2026);
     expect(wrapYear(new Date(2027, 0, 20).getTime())).toBe(2026);
     expect(wrapYear(new Date(2026, 6, 1).getTime())).toBeUndefined();
   });

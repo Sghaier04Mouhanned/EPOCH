@@ -1,26 +1,45 @@
-// Where Wrapped is found and opened. In December and January the Stats screen
-// shows a card for it; #/wrapped opens the story (any time of year, for the
-// year so far). Closing returns to Stats.
+// Where Wrapped is found and opened. It opens once a year, on 27 December,
+// and stays through January: then the Stats screen shows a card for it and
+// #/wrapped opens the story. The rest of the year #/wrapped only says when it
+// opens. Closing returns to Stats.
 
 import type { BrowserApp } from '../app/browser';
 import { useWrap } from '../app/useWrap';
-import { MIN_WRAP_EPOCHS, wrapYear } from '../stats/wrap';
+import { MIN_WRAP_EPOCHS, WRAP_OPENS_DAY, wrapYear } from '../stats/wrap';
 import { Wrapped } from './Wrapped';
 
 const close = () => {
   location.hash = '#/stats';
 };
 
+// Focus Close on open without the keyboard ring, as the story does; Tab still shows it.
+const focusQuietly = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+
 export function WrappedRoute({ app, now }: { app: BrowserApp; now: number }) {
-  const year = wrapYear(now) ?? new Date(now).getFullYear();
+  const open = wrapYear(now);
+  const year = open ?? new Date(now).getFullYear();
   const result = useWrap(app, year, now);
 
+  if (open === undefined) {
+    return (
+      <div className="wrapped wrap-field-accent" role="dialog" aria-modal="true" aria-label={`Epoch Wrapped ${year}`}>
+        <button type="button" className="wrap-close" onClick={close} ref={focusQuietly}>
+          Close
+        </button>
+        <section className="wrap-card">
+          <p className="wrap-kicker">Epoch Wrapped {year}</p>
+          <h2 className="wrap-big">Opens on {WRAP_OPENS_DAY} December</h2>
+          <p className="wrap-lead">Your year in focus arrives once a year. Keep going until then.</p>
+        </section>
+      </div>
+    );
+  }
   if (result.status === 'ready' && result.data.wrap) {
     return <Wrapped wrap={result.data.wrap} subjects={result.data.subjects} now={now} onClose={close} />;
   }
   return (
     <div className="wrapped wrap-field-accent" role="dialog" aria-modal="true" aria-label={`Epoch Wrapped ${year}`}>
-      <button type="button" className="wrap-close" onClick={close} autoFocus>
+      <button type="button" className="wrap-close" onClick={close} ref={focusQuietly}>
         Close
       </button>
       <section className="wrap-card">
@@ -39,7 +58,7 @@ export function WrappedRoute({ app, now }: { app: BrowserApp; now: number }) {
   );
 }
 
-/** The Stats card for Wrapped, shown in December and January only. */
+/** The Stats card for Wrapped, shown from 27 December through January only. */
 export function WrapTeaser({ app, now }: { app: BrowserApp; now: number }) {
   const year = wrapYear(now);
   const result = useWrap(app, year ?? new Date(now).getFullYear(), now);

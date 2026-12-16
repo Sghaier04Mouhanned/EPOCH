@@ -39,13 +39,16 @@ export interface WrapData {
   newSubjects: number;
 }
 
+/** Wrapped opens once a year, on this day of December, and stays open through January. */
+export const WRAP_OPENS_DAY = 27;
+
 /**
- * Which year to wrap on `now`: the current year through December, the year
+ * Which year to wrap on `now`: the current year from 27 December, the year
  * just ended through January, and none the rest of the year.
  */
 export function wrapYear(now: number): number | undefined {
   const d = new Date(now);
-  if (d.getMonth() === 11) return d.getFullYear();
+  if (d.getMonth() === 11 && d.getDate() >= WRAP_OPENS_DAY) return d.getFullYear();
   if (d.getMonth() === 0) return d.getFullYear() - 1;
   return undefined;
 }

@@ -1,6 +1,7 @@
 // Development helpers, loaded only by the dev server (see main.tsx).
 //
 //   ?at=15:20   pin the app's clock to that time today (it keeps ticking)
+//   ?day=2026-12-27   move the clock to that day (with ?at, to that time on it), e.g. to open Wrapped
 //   ?seed       load fixtures/sample-backup.json (sessions, subjects, plans), moved so its last day is today
 //   ?start      open with a focus session running (21:18 left), for the full-screen view
 //   ?theme=light|dark|system   choose the theme, as Settings > Appearance does
@@ -21,9 +22,11 @@ export async function prepare(): Promise<{ now?: () => number }> {
 
   let offset = 0;
   const at = params.get('at')?.match(/^(\d{1,2}):(\d{2})$/);
-  if (at) {
+  const day = params.get('day')?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (at || day) {
     const pinned = new Date();
-    pinned.setHours(Number(at[1]), Number(at[2]), 0, 0);
+    if (day) pinned.setFullYear(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+    if (at) pinned.setHours(Number(at[1]), Number(at[2]), 0, 0);
     offset = pinned.getTime() - Date.now();
   }
   const now = () => Date.now() + offset;
