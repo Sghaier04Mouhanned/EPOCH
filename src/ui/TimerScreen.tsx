@@ -184,6 +184,9 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           suggestions={suggestions}
           remaining={remaining}
           next={nextItem}
+          previous={previous}
+          previousLabel={previousLabel}
+          day={day}
         />
 
         <HistoryPanels snapshot={snapshot} history={history} byId={byId} phases={phases} />

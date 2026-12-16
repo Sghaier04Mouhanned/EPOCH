@@ -7,7 +7,7 @@ import { useId, useState } from 'react';
 import type { StudyTarget } from '../engine/pomodoro';
 import type { BrowserApp } from '../app/browser';
 import type { DayPlan, PlanItem, PlanProgress } from '../study/plans';
-import { activeSubjects, cleanTopic, MAX_TOPIC, topicKey, type Subject } from '../study/subjects';
+import { activeSubjects, cleanTopic, MAX_TOPIC, newId, topicKey, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
 import { plural } from './format';
 import { studyLabel, subjectStyle } from './subjectStyle';
@@ -28,6 +28,11 @@ export function PlanPanel(props: {
   remaining: string;
   /** The row suggested next, marked "Up next". */
   next: PlanItem | undefined;
+  /** The latest earlier plan, offered as a one-tap start for an empty day. */
+  previous: DayPlan | undefined;
+  /** "Same as yesterday" or "Same as Mon, Dec 1". */
+  previousLabel: string;
+  day: string;
 }) {
   const { app, plan, progress, target } = props;
   const byId = new Map(props.subjects.map((s) => [s.id, s]));
@@ -36,6 +41,14 @@ export function PlanPanel(props: {
   const [picking, setPicking] = useState(false);
 
   const choose = (next: StudyTarget | undefined) => app.store.setTarget(next);
+  // Copy the earlier plan as today's, with fresh row ids; it can be edited after.
+  const copyPrevious = async () => {
+    if (!props.previous) return;
+    const usable = props.previous.items.filter((i) => byId.get(i.subjectId)?.archived === false);
+    await app.plans.put({ day: props.day, items: usable.map((i) => ({ ...i, id: newId() })) });
+    app.historyChanged();
+  };
+  const canCopy = Boolean(props.previous?.items.some((i) => byId.get(i.subjectId)?.archived === false));
 
   return (
     <section className="panel plan" aria-labelledby="plan-title">
@@ -59,7 +72,19 @@ export function PlanPanel(props: {
           ))}
         </ul>
       ) : items.length === 0 ? (
-        <p className="empty">Plan your day: the subjects you will cover, a topic for each if you like, and how many epochs.</p>
+        <div className="plan-empty">
+          <p>Plan your day: the subjects you will cover, a topic for each if you like, and how many epochs.</p>
+          <div className="plan-empty-actions">
+            <button type="button" className="btn btn-primary" onClick={props.onEdit}>
+              Plan today
+            </button>
+            {canCopy && (
+              <button type="button" className="btn btn-secondary" onClick={() => void copyPrevious()}>
+                {props.previousLabel}
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
         <ul className="rows" aria-label="Choose what to study">
           {items.map((item) => {
@@ -124,22 +149,25 @@ export function PlanPanel(props: {
       {target && !inPlan && (
         <p className="off-plan" style={subjectStyle(byId.get(target.subjectId))}>
           <i className="dot dot-subject" aria-hidden="true" />
-          Studying {studyLabel(byId.get(target.subjectId), target.topic)} (not in the plan)
+          <span className="off-plan-what">
+            Studying {studyLabel(byId.get(target.subjectId), target.topic)}, not in the plan
+          </span>
+          <button type="button" className="btn btn-text btn-small" onClick={() => choose(undefined)}>
+            Clear
+          </button>
         </p>
       )}
 
+      {/* One line, the same whatever is chosen, so the panel never shifts under the pointer. */}
       <div className="plan-links">
-        <button type="button" className="btn btn-secondary" onClick={props.onEdit}>
-          {items.length ? 'Edit plan' : 'Plan today'}
-        </button>
-        {props.subjects.some((s) => !s.archived) && (
-          <button type="button" className="btn btn-text" onClick={() => setPicking(true)}>
-            Other subject
+        {items.length > 0 && (
+          <button type="button" className="btn btn-secondary" onClick={props.onEdit}>
+            Edit plan
           </button>
         )}
-        {target && (
-          <button type="button" className="btn btn-text" onClick={() => choose(undefined)}>
-            No subject
+        {props.subjects.some((s) => !s.archived) && (
+          <button type="button" className="btn btn-text" onClick={() => setPicking(true)}>
+            {items.length ? 'Other subject' : 'Study without a plan'}
           </button>
         )}
       </div>
@@ -165,7 +193,8 @@ function TargetForm(props: {
   initial: StudyTarget | undefined;
   suggestions: (subjectId: string) => string[];
   onCancel: () => void;
-  onChoose: (target: StudyTarget) => void;
+  /** A target, or undefined for "no subject". */
+  onChoose: (target: StudyTarget | undefined) => void;
 }) {
   const [subjectId, setSubjectId] = useState(props.initial?.subjectId ?? props.subjects[0]?.id ?? '');
   const [topic, setTopic] = useState(props.initial?.topic ?? '');
@@ -208,7 +237,13 @@ function TargetForm(props: {
         </datalist>
       </div>
       <footer className="dialog-footer">
-        <span />
+        {props.initial ? (
+          <button type="button" className="btn btn-text" onClick={() => props.onChoose(undefined)}>
+            No subject
+          </button>
+        ) : (
+          <span />
+        )}
         <div className="controls">
           <button type="button" className="btn btn-text" onClick={props.onCancel}>
             Cancel

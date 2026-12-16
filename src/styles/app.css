@@ -1559,11 +1559,53 @@ body.is-locked {
   color: var(--muted);
 }
 
+.off-plan-what {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.off-plan .btn-small {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 8px;
+}
+
+/* No plan yet: the invitation fills the card, centred, instead of leaving a gap under it. */
+.plan-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px dashed var(--control);
+  border-radius: var(--radius-row);
+}
+
+.plan-empty p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.plan-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .plan-links {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: auto;
+}
+
+/* A text button alone on the line lines its words up with the card's edge. */
+.plan-links > .btn-text:only-child {
+  margin-left: -12px;
 }
 
 /*
