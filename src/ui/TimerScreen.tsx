@@ -204,7 +204,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
         settings={settings}
         completedInCycle={state.completedInCycle}
         now={now}
-        done={planned.done}
+        sessions={today}
       />
     </>
   );

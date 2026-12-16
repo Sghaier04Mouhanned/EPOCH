@@ -2133,6 +2133,33 @@ body.is-locked {
   padding: 0 8px;
 }
 
+/* Under a row: what is done today, or the question before removing it. */
+.plan-row-note {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: -2px 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.plan-row-note.is-warning {
+  color: var(--text);
+}
+
+.plan-row-note .btn-small {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.plan-row-note .btn-small:first-of-type {
+  color: var(--negative);
+}
+
 .new-subject-row {
   display: flex;
   flex-wrap: wrap;

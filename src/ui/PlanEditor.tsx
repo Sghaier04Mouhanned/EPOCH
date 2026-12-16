@@ -1,11 +1,14 @@
 // Edit a day's plan: rows of subject, optional topic and epochs. New subjects
 // can be made right here, so planning never sends you to Settings first.
+// Epochs already done that day are counted against the rows as you edit, the
+// same way the plan panel counts them, so changing a plan mid-day never
+// hides what has been done.
 
 import { useId, useState } from 'react';
-import type { Settings } from '../engine/pomodoro';
+import type { SessionRecord, Settings } from '../engine/pomodoro';
 import { epochsSpanMs } from '../engine/schedule';
 import type { BrowserApp } from '../app/browser';
-import { MAX_EPOCHS, MAX_ITEMS, type DayPlan } from '../study/plans';
+import { MAX_EPOCHS, MAX_ITEMS, planProgress, type DayPlan } from '../study/plans';
 import { activeSubjects, cleanName, cleanTopic, MAX_NAME, MAX_TOPIC, nameTaken, newId, newSubject, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
 import { formatDuration, formatTime, plural } from './format';
@@ -40,8 +43,8 @@ export function PlanEditor(props: {
   settings: Settings;
   completedInCycle: number;
   now: number;
-  /** Completed epochs so far for each existing plan item, by id. */
-  done: Record<string, number>;
+  /** The planned day's sessions so far, counted against the rows being edited. */
+  sessions: SessionRecord[];
 }) {
   return (
     <Dialog open={props.open} onClose={props.onClose} title={`Plan for ${props.dayLabel}`} wide>
@@ -61,16 +64,35 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
   const choices = activeSubjects(subjects);
   const [naming, setNaming] = useState<{ rowKey: string; name: string; error?: string }>();
   const [saving, setSaving] = useState(false);
+  /** The row whose removal is waiting for a second click. */
+  const [confirming, setConfirming] = useState<string>();
   const listId = useId();
+
+  // The rows as a plan, credited with the day's epochs exactly as they will be once saved.
+  const draft = (rs: Row[]): DayPlan => ({
+    day: props.day,
+    items: rs.map((r) => ({ id: r.key, subjectId: r.subjectId, topic: cleanTopic(r.topic), epochs: r.epochs })),
+  });
+  const progress = planProgress(draft(rows), props.sessions);
 
   const update = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const addRow = () => {
-    const first = choices[0];
+    // Start on a subject not planned yet; the first one if all are.
+    const first = choices.find((s) => !rows.some((r) => r.subjectId === s.id)) ?? choices[0];
     if (!first) {
       setNaming({ rowKey: '', name: '' });
       return;
     }
     setRows((rs) => [...rs, { key: newId(), subjectId: first.id, topic: '', epochs: 2 }]);
+  };
+
+  // Epochs that would stop counting toward the plan without this row (another row may take them).
+  const orphaned = (key: string) =>
+    planProgress(draft(rows.filter((r) => r.key !== key)), props.sessions).unplanned - progress.unplanned;
+  const remove = (key: string) => {
+    if (confirming !== key && orphaned(key) > 0) return setConfirming(key);
+    setRows((rs) => rs.filter((x) => x.key !== key));
+    setConfirming(undefined);
   };
 
   const createSubject = async () => {
@@ -105,7 +127,7 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
   };
 
   const total = rows.reduce((sum, r) => sum + r.epochs, 0);
-  const left = rows.reduce((sum, r) => sum + Math.max(0, r.epochs - (props.done[r.key] ?? 0)), 0);
+  const left = rows.reduce((sum, r) => sum + Math.max(0, r.epochs - (progress.done[r.key] ?? 0)), 0);
   const span = epochsSpanMs(left, props.completedInCycle, props.settings);
 
   return (
@@ -122,6 +144,8 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
         <ul className="plan-rows">
           {rows.map((r, i) => {
             const subject = subjects.find((s) => s.id === r.subjectId);
+            const done = progress.done[r.key] ?? 0;
+            const lost = confirming === r.key ? orphaned(r.key) : 0;
             return (
               <li key={r.key} className="plan-row" style={subjectStyle(subject)}>
                 <i className="dot dot-subject" aria-hidden="true" />
@@ -173,9 +197,32 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
                     +
                   </button>
                 </div>
-                <button type="button" className="btn btn-text plan-remove" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label={`Remove ${subject?.name ?? 'row'}`}>
+                <button
+                  type="button"
+                  className="btn btn-text plan-remove"
+                  onClick={() => remove(r.key)}
+                  aria-label={`Remove ${subject?.name ?? 'row'}`}
+                  aria-expanded={confirming === r.key}
+                >
                   Remove
                 </button>
+                {lost > 0 ? (
+                  <p className="plan-row-note is-warning" role="alert">
+                    {plural(lost, 'epoch')} done today will count as off-plan without this row.
+                    <button type="button" className="btn btn-text btn-small" onClick={() => remove(r.key)}>
+                      Remove anyway
+                    </button>
+                    <button type="button" className="btn btn-text btn-small" onClick={() => setConfirming(undefined)}>
+                      Keep it
+                    </button>
+                  </p>
+                ) : (
+                  done > 0 && (
+                    <p className="plan-row-note num">
+                      {done >= r.epochs ? `${done} done today, target met` : `${done} of ${r.epochs} done today`}
+                    </p>
+                  )
+                )}
               </li>
             );
           })}
