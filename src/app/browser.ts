@@ -7,6 +7,7 @@ import { openPlanRepo, openSubjectRepo, type PlanRepo, type SubjectRepo } from '
 import { browserStorage, type KeyValueStorage } from '../storage/kv';
 import { openSessionRepo, type SessionRepo } from '../storage/sessions';
 import { SETTINGS_KEY } from '../storage/settings';
+import { distinctColours } from '../study/subjects';
 import { createTimerStore, type TimerStore } from './timerStore';
 
 const TICK_MS = 250;
@@ -77,9 +78,31 @@ export function connectBrowser(app: BrowserApp): () => void {
     if (e.key === ALERT_PREFS_KEY) app.alertPrefs.reload();
   };
 
+  // No two active subjects share a colour: fix any that do, from before the
+  // palette grew or from an imported backup. Every tab reaches the same answer.
+  let recolouring = false;
+  const keepColoursDistinct = async () => {
+    if (recolouring) return;
+    recolouring = true;
+    try {
+      const changed = distinctColours(await app.subjects.all());
+      if (changed.length) {
+        await app.subjects.putMany(changed);
+        app.historyChanged();
+      }
+    } catch {
+      // Storage unavailable: colours stay as they are, and the next change tries again.
+    } finally {
+      recolouring = false;
+    }
+  };
+  void keepColoursDistinct();
+  const offColours = app.watchHistory(() => void keepColoursDistinct());
+
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('storage', onStorage);
   return () => {
+    offColours();
     offAlerts();
     window.clearInterval(interval);
     document.removeEventListener('visibilitychange', onVisibility);

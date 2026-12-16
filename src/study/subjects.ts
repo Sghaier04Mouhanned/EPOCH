@@ -15,7 +15,8 @@ export interface Subject {
   createdAt: number;
 }
 
-export const SUBJECT_COLOURS = 8;
+/** Sixteen, so active subjects never need to share one (indexes 0-7 are the original palette). */
+export const SUBJECT_COLOURS = 16;
 export const MAX_NAME = 40;
 export const MAX_TOPIC = 80;
 
@@ -43,11 +44,40 @@ export function newId(): string {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** The least-used colour among active subjects, lowest index first, so new subjects stay distinct. */
+/** The least-used colour among active subjects, lowest index first: a free one while any is left. */
 export function nextColour(subjects: Subject[]): number {
   const uses = new Array<number>(SUBJECT_COLOURS).fill(0);
   for (const s of subjects) if (!s.archived) uses[s.colour] = (uses[s.colour] ?? 0) + 1;
   return uses.indexOf(Math.min(...uses));
+}
+
+/** The active subject wearing each colour, leaving out `exceptId`: the colours it can't take. */
+export function colourOwners(subjects: Subject[], exceptId?: string): Map<number, Subject> {
+  return new Map(activeSubjects(subjects).filter((s) => s.id !== exceptId).map((s) => [s.colour, s]));
+}
+
+/**
+ * Active subjects that share a colour with an older active subject, given
+ * free colours: the oldest keeps its colour. Returns only the changed
+ * subjects. Past sixteen active subjects some must share, and stay as they are.
+ */
+export function distinctColours(subjects: Subject[]): Subject[] {
+  const active = activeSubjects(subjects);
+  const taken = new Set<number>();
+  const changed: Subject[] = [];
+  active.forEach((s, i) => {
+    if (!taken.has(s.colour)) {
+      taken.add(s.colour);
+      return;
+    }
+    // Skip colours a later subject already wears, so the fix never makes a new clash.
+    const later = new Set(active.slice(i + 1).map((o) => o.colour));
+    const free = Array.from({ length: SUBJECT_COLOURS }, (_, c) => c).find((c) => !taken.has(c) && !later.has(c));
+    if (free === undefined) return;
+    taken.add(free);
+    changed.push({ ...s, colour: free });
+  });
+  return changed;
 }
 
 export function newSubject(name: string, existing: Subject[], now: number, id = newId()): Subject {

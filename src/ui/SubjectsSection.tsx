@@ -1,15 +1,43 @@
 // Settings > Subjects: add, rename, recolour, archive and restore. Subjects are
 // archived rather than deleted, so past sessions keep their names and colours.
+// No two active subjects share a colour: one already worn can't be picked.
 
 import { useState } from 'react';
 import type { BrowserApp } from '../app/browser';
 import { useStudy } from '../app/useStudy';
 import { dayKey } from '../study/plans';
-import { activeSubjects, cleanName, MAX_NAME, nameTaken, newSubject, SUBJECT_COLOURS, type Subject } from '../study/subjects';
+import {
+  activeSubjects,
+  cleanName,
+  colourOwners,
+  MAX_NAME,
+  nameTaken,
+  newSubject,
+  nextColour,
+  SUBJECT_COLOURS,
+  type Subject,
+} from '../study/subjects';
 import { Section, useSavedStamp } from './SettingsSection';
 import { subjectStyle } from './subjectStyle';
 
-const COLOUR_NAMES = ['Teal', 'Amber', 'Rose', 'Sky', 'Green', 'Orange', 'Sand', 'Steel'];
+const COLOUR_NAMES = [
+  'Teal',
+  'Amber',
+  'Rose',
+  'Sky',
+  'Green',
+  'Orange',
+  'Sand',
+  'Steel',
+  'Violet',
+  'Magenta',
+  'Red',
+  'Cyan',
+  'Lime',
+  'Gold',
+  'Brown',
+  'Mauve',
+];
 
 export function SubjectsSection({ app }: { app: BrowserApp }) {
   const [saved, stamp] = useSavedStamp();
@@ -92,7 +120,12 @@ export function SubjectsSection({ app }: { app: BrowserApp }) {
               <li key={s.id} className="subject-row is-archived" style={subjectStyle(s)}>
                 <i className="dot dot-subject" aria-hidden="true" />
                 <span className="subject-name-static">{s.name}</span>
-                <button type="button" className="btn btn-text" onClick={() => void save({ ...s, archived: false })}>
+                <button
+                  type="button"
+                  className="btn btn-text"
+                  // Its old colour may be someone else's by now; then it takes a free one.
+                  onClick={() => void save({ ...s, archived: false, colour: colourOwners(subjects).has(s.colour) ? nextColour(subjects) : s.colour })}
+                >
                   Restore
                 </button>
               </li>
@@ -108,7 +141,9 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
   const { subject } = props;
   const [name, setName] = useState(subject.name);
   const [error, setError] = useState<string>();
+  const [picking, setPicking] = useState(false);
   const nameId = `subject-${subject.id}-name`;
+  const owners = colourOwners(props.subjects, subject.id);
 
   const commitName = () => {
     const clean = cleanName(name);
@@ -128,20 +163,14 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
 
   return (
     <li className="subject-row" style={subjectStyle(subject)}>
-      <div className="swatches" role="radiogroup" aria-label={`Colour for ${subject.name}`}>
-        {Array.from({ length: SUBJECT_COLOURS }, (_, c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            aria-checked={subject.colour === c}
-            aria-label={COLOUR_NAMES[c]}
-            className="swatch-pick"
-            style={subjectStyle({ colour: c })}
-            onClick={() => subject.colour !== c && void props.onSave({ ...subject, colour: c })}
-          />
-        ))}
-      </div>
+      <button
+        type="button"
+        className="swatch-pick colour-toggle"
+        aria-expanded={picking}
+        aria-label={`Colour: ${COLOUR_NAMES[subject.colour]}. Change`}
+        title="Change colour"
+        onClick={() => setPicking((p) => !p)}
+      />
       <label htmlFor={nameId} className="sr-only">
         Name
       </label>
@@ -172,6 +201,30 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
         <p id={`${nameId}-error`} className="field-error subject-error">
           {error}
         </p>
+      )}
+      {picking && (
+        <div className="swatches" role="radiogroup" aria-label={`Colour for ${subject.name}`}>
+          {Array.from({ length: SUBJECT_COLOURS }, (_, c) => {
+            const owner = owners.get(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={subject.colour === c}
+                aria-label={owner ? `${COLOUR_NAMES[c]}, used by ${owner.name}` : COLOUR_NAMES[c]}
+                title={owner ? `Used by ${owner.name}` : COLOUR_NAMES[c]}
+                className="swatch-pick"
+                disabled={Boolean(owner)}
+                style={subjectStyle({ colour: c })}
+                onClick={() => {
+                  if (subject.colour !== c) void props.onSave({ ...subject, colour: c });
+                  setPicking(false);
+                }}
+              />
+            );
+          })}
+        </div>
       )}
     </li>
   );

@@ -4,11 +4,14 @@ import { dayKey, isDayPlan, itemFor, nextOpenItem, planProgress, topicSuggestion
 import {
   cleanName,
   cleanTopic,
+  colourOwners,
+  distinctColours,
   isStudyTarget,
   isSubject,
   nameTaken,
   newSubject,
   nextColour,
+  SUBJECT_COLOURS,
   topicKey,
   type Subject,
 } from '../src/study/subjects';
@@ -44,12 +47,33 @@ describe('subjects', () => {
     expect(topicKey(undefined)).toBe('');
   });
 
-  it('gives a new subject the least-used colour, ignoring archived ones', () => {
+  it('gives a new subject a colour no active subject has, while any is left', () => {
     expect(nextColour([])).toBe(0);
     expect(nextColour([subject('a', 0), subject('b', 1)])).toBe(2);
     expect(nextColour([subject('a', 0), subject('b', 1, true)])).toBe(1);
-    const all = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => subject(`s${c}`, c));
+    const eight = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => subject(`s${c}`, c));
+    expect(nextColour(eight)).toBe(8);
+    const all = Array.from({ length: SUBJECT_COLOURS }, (_, c) => subject(`s${c}`, c));
     expect(nextColour([...all, subject('x', 0)])).toBe(1);
+  });
+
+  it('knows which colours other active subjects wear', () => {
+    const owners = colourOwners([subject('a', 0), subject('b', 9), subject('c', 4, true)], 'a');
+    expect([...owners.keys()]).toEqual([9]);
+    expect(owners.get(9)?.id).toBe('b');
+  });
+
+  it('separates subjects sharing a colour, the oldest keeping it', () => {
+    const older = { ...subject('a', 2), createdAt: 1 };
+    const newer = { ...subject('b', 2), createdAt: 2 };
+    const third = { ...subject('c', 0), createdAt: 3 };
+    // b gives 2 up to the older a, can't take 0 (c wears it), and takes 1, the first free one.
+    expect(distinctColours([newer, third, older])).toEqual([{ ...newer, colour: 1 }]);
+    expect(distinctColours([older, third])).toEqual([]);
+    // Archived subjects don't count, and past sixteen some must share.
+    expect(distinctColours([older, { ...newer, archived: true }])).toEqual([]);
+    const crowd = Array.from({ length: SUBJECT_COLOURS + 1 }, (_, c) => ({ ...subject(`s${c}`, c % SUBJECT_COLOURS), createdAt: c }));
+    expect(distinctColours(crowd)).toEqual([]);
   });
 
   it('creates subjects and spots taken names', () => {
@@ -61,7 +85,8 @@ describe('subjects', () => {
 
   it('validates subjects and study targets', () => {
     expect(isSubject(subject('a', 3))).toBe(true);
-    expect(isSubject({ ...subject('a', 3), colour: 8 })).toBe(false);
+    expect(isSubject({ ...subject('a', 3), colour: 15 })).toBe(true);
+    expect(isSubject({ ...subject('a', 3), colour: SUBJECT_COLOURS })).toBe(false);
     expect(isSubject({ ...subject('a', 3), name: ' padded ' })).toBe(false);
     expect(isStudyTarget({ subjectId: 'a', topic: 'Integrals' })).toBe(true);
     expect(isStudyTarget({ subjectId: '' })).toBe(false);
