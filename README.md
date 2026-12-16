@@ -17,9 +17,21 @@ your history stays on your device. Installable as an app and works offline.
   each finished epoch is saved with the subject and topic you had picked.
 - **Stats.** Time per day, weekday and hour, streaks, time by subject and topic, and how your
   plans compared with what you did.
-- **Wrapped.** In December and January, a story of your calendar year: total focus, top subjects
-  and topic, study personality, golden hour, biggest day, streak, plans and growth. It is computed
-  in your browser and never shared.
+- **Wrapped.** Once a year, on 27 December, a story of your calendar year: total focus, top
+  subjects and topic, study personality, golden hour, biggest day, streak, plans and growth. It
+  stays open through January, is computed in your browser and is never shared.
+
+## Epoch Wrapped
+
+Your year in focus, one card at a time. It opens on **27 December** and stays until the end of
+January; the rest of the year it waits. It needs at least 20 completed epochs in the year.
+
+| | | | |
+|:-:|:-:|:-:|:-:|
+| ![Epoch Wrapped 2026, the opening card](docs/wrapped/1-intro.png) | ![You focused for 64 hours: 143 epochs across 18 days](docs/wrapped/2-total.png) | ![Your number one subject: History, 20 h 15 m](docs/wrapped/3-subject.png) | ![Your study personality: The Steady One](docs/wrapped/4-personality.png) |
+
+<sub>Cards from the sample history in `fixtures/`. Ten in all: total, top subjects, top topic,
+personality, golden hour, big moments, plans against what was done, growth and a summary.</sub>
 
 ## How it works
 
@@ -57,7 +69,9 @@ npm run build      # production build into dist/
 
 To see the interface with realistic data, open the dev server with
 `http://localhost:5173/?seed&at=15:20`: `seed` loads three weeks of sample history into this
-browser, and `at` pins the clock to that time today. Both exist only in development builds.
+browser, and `at` pins the clock to that time today. Add `day=2026-12-27` to move the clock to
+another day, for example to open Wrapped: `/?seed&day=2026-12-27&at=20:00#/wrapped`. These exist
+only in development builds.
 
 Python tooling lives in [`tools/`](tools/README.md). The one you'd use day to day is the study
 report, which reads a backup downloaded from Settings:
