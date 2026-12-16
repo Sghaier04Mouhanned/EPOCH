@@ -1,5 +1,6 @@
-// Edit a day's plan: rows of subject, optional topic and epochs. New subjects
-// can be made right here, so planning never sends you to Settings first.
+// Edit a day's plan: rows of subject, optional topic and epochs. A subject is
+// added with one tap on its chip, and new subjects can be made right here, so
+// planning never sends you to Settings first.
 // Epochs already done that day are counted against the rows as you edit, the
 // same way the plan panel counts them, so changing a plan mid-day never
 // hides what has been done.
@@ -20,8 +21,6 @@ interface Row {
   topic: string;
   epochs: number;
 }
-
-const NEW = '__new__';
 
 // Existing rows keep their item id, so progress already made stays attached to them.
 const rowsFrom = (plan: DayPlan | undefined, keepIds: boolean): Row[] =>
@@ -62,10 +61,12 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
   const [made, setMade] = useState<Subject[]>([]);
   const subjects = [...stored, ...made.filter((m) => !stored.some((s) => s.id === m.id))];
   const choices = activeSubjects(subjects);
-  const [naming, setNaming] = useState<{ rowKey: string; name: string; error?: string }>();
+  const [naming, setNaming] = useState<{ name: string; error?: string }>();
   const [saving, setSaving] = useState(false);
   /** The row whose removal is waiting for a second click. */
   const [confirming, setConfirming] = useState<string>();
+  /** The row just added, whose topic field takes the focus. */
+  const [added, setAdded] = useState<string>();
   const listId = useId();
 
   // The rows as a plan, credited with the day's epochs exactly as they will be once saved.
@@ -76,14 +77,10 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
   const progress = planProgress(draft(rows), props.sessions);
 
   const update = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  const addRow = () => {
-    // Start on a subject not planned yet; the first one if all are.
-    const first = choices.find((s) => !rows.some((r) => r.subjectId === s.id)) ?? choices[0];
-    if (!first) {
-      setNaming({ rowKey: '', name: '' });
-      return;
-    }
-    setRows((rs) => [...rs, { key: newId(), subjectId: first.id, topic: '', epochs: 2 }]);
+  const addRow = (subjectId: string) => {
+    const key = newId();
+    setRows((rs) => [...rs, { key, subjectId, topic: '', epochs: 2 }]);
+    setAdded(key);
   };
 
   // Epochs that would stop counting toward the plan without this row (another row may take them).
@@ -106,8 +103,7 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
     const subject = newSubject(name, subjects, Date.now());
     await app.subjects.put(subject);
     setMade((m) => [...m, subject]);
-    if (naming.rowKey) update(naming.rowKey, { subjectId: subject.id });
-    else setRows((rs) => [...rs, { key: newId(), subjectId: subject.id, topic: '', epochs: 2 }]);
+    addRow(subject.id);
     setNaming(undefined);
     app.historyChanged();
   };
@@ -135,50 +131,36 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
       {rows.length === 0 && !naming && (
         <p className="empty">
           {choices.length
-            ? 'Add the subjects you want to cover, with a topic if you like, and how many epochs each.'
+            ? 'Tap the subjects you want to cover today. Each gets a topic if you like, and a number of epochs.'
             : 'Start by naming your first subject, for example Math or History.'}
         </p>
       )}
 
       {rows.length > 0 && (
         <ul className="plan-rows">
-          {rows.map((r, i) => {
+          {rows.map((r) => {
             const subject = subjects.find((s) => s.id === r.subjectId);
+            const name = subject?.name ?? 'Unknown subject';
             const done = progress.done[r.key] ?? 0;
             const lost = confirming === r.key ? orphaned(r.key) : 0;
             return (
               <li key={r.key} className="plan-row" style={subjectStyle(subject)}>
                 <i className="dot dot-subject" aria-hidden="true" />
-                <label className="sr-only" htmlFor={`${r.key}-subject`}>
-                  Subject {i + 1}
-                </label>
-                <select
-                  id={`${r.key}-subject`}
-                  className="field-control"
-                  value={r.subjectId}
-                  onChange={(e) => {
-                    if (e.target.value === NEW) setNaming({ rowKey: r.key, name: '' });
-                    else update(r.key, { subjectId: e.target.value });
-                  }}
-                >
-                  {subject?.archived && <option value={subject.id}>{subject.name} (archived)</option>}
-                  {choices.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                  <option value={NEW}>New subject…</option>
-                </select>
+                <span className="plan-row-name">
+                  {name}
+                  {subject?.archived && <span className="row-meta"> (archived)</span>}
+                </span>
                 <label className="sr-only" htmlFor={`${r.key}-topic`}>
-                  Topic for subject {i + 1} (optional)
+                  Topic for {name} (optional)
                 </label>
                 <input
                   id={`${r.key}-topic`}
                   className="field-control"
-                  placeholder="Topic (optional)"
+                  placeholder="Any topic"
                   maxLength={MAX_TOPIC}
                   list={`${listId}-${r.subjectId}`}
                   value={r.topic}
+                  autoFocus={r.key === added}
                   onChange={(e) => update(r.key, { topic: e.target.value })}
                 />
                 <datalist id={`${listId}-${r.subjectId}`}>
@@ -186,7 +168,7 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
                     <option key={t} value={t} />
                   ))}
                 </datalist>
-                <div className="stepper" role="group" aria-label={`Epochs for subject ${i + 1}`}>
+                <div className="stepper" role="group" aria-label={`Epochs for ${name}`}>
                   <button type="button" onClick={() => update(r.key, { epochs: Math.max(1, r.epochs - 1) })} disabled={r.epochs <= 1} aria-label="One fewer epoch">
                     −
                   </button>
@@ -199,12 +181,15 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
                 </div>
                 <button
                   type="button"
-                  className="btn btn-text plan-remove"
+                  className="plan-remove"
                   onClick={() => remove(r.key)}
-                  aria-label={`Remove ${subject?.name ?? 'row'}`}
+                  aria-label={`Remove ${name}`}
                   aria-expanded={confirming === r.key}
+                  title="Remove"
                 >
-                  Remove
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
                 </button>
                 {lost > 0 ? (
                   <p className="plan-row-note is-warning" role="alert">
@@ -267,18 +252,35 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
         </div>
       )}
 
-      <div className="plan-actions">
-        {rows.length < MAX_ITEMS && !naming && (
-          <button type="button" className="btn btn-secondary" onClick={addRow}>
-            {choices.length ? 'Add a subject' : 'Name a subject'}
+      {/* One tap adds a subject; one already planned can be added again for another topic. */}
+      {rows.length < MAX_ITEMS && !naming && (
+        <div className="plan-add" role="group" aria-label="Add to the plan">
+          {choices.map((s) => {
+            const planned = rows.some((r) => r.subjectId === s.id);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`chip${planned ? ' is-planned' : ''}`}
+                style={subjectStyle(s)}
+                onClick={() => addRow(s.id)}
+                aria-label={planned ? `Add ${s.name} again, for another topic` : `Add ${s.name}`}
+              >
+                <i className="dot dot-subject" aria-hidden="true" />
+                {s.name}
+              </button>
+            );
+          })}
+          <button type="button" className="chip chip-new" onClick={() => setNaming({ name: '' })}>
+            {choices.length ? 'New subject' : 'Name a subject'}
           </button>
-        )}
-        {rows.length === 0 && props.previous && !naming && (
-          <button type="button" className="btn btn-text" onClick={() => setRows(rowsFrom(props.previous, false))}>
-            {props.previousLabel}
-          </button>
-        )}
-      </div>
+          {rows.length === 0 && props.previous && (
+            <button type="button" className="btn btn-text plan-copy" onClick={() => setRows(rowsFrom(props.previous, false))}>
+              {props.previousLabel}
+            </button>
+          )}
+        </div>
+      )}
 
       <footer className="dialog-footer">
         <p className="plan-total num" aria-live="polite">

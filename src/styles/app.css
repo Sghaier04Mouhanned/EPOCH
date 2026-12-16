@@ -2132,9 +2132,16 @@ body.is-locked {
 
 .plan-row {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) minmax(0, 1.3fr) auto auto;
+  grid-template-columns: 8px minmax(72px, 0.6fr) minmax(0, 1.4fr) auto 32px;
   align-items: center;
   gap: 10px;
+}
+
+.plan-row-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stepper {
@@ -2172,7 +2179,24 @@ body.is-locked {
 }
 
 .plan-remove {
-  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.plan-remove:hover {
+  background: var(--raised);
+  color: var(--text);
 }
 
 /* Under a row: what is done today, or the question before removing it. */
@@ -2212,10 +2236,53 @@ body.is-locked {
   flex: 1 1 220px;
 }
 
-.plan-actions {
+/* Subject chips: one tap adds a row. */
+.plan-add {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/1 var(--font);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+
+.chip:hover {
+  border-color: var(--control-hover);
+  background: var(--raised);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* Already in the plan: it can still be added again, for another topic. */
+.chip.is-planned {
+  color: var(--muted);
+}
+
+.chip-new {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.plan-copy {
+  margin-left: auto;
 }
 
 .plan-total {
@@ -2316,6 +2383,11 @@ body.is-locked {
   .plan-row .stepper {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .plan-row .plan-remove {
+    grid-row: 1;
+    grid-column: 3;
   }
 
   .segmented button {
