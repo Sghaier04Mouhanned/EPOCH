@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
-import { dayKey, isDayPlan, planProgress, topicSuggestions, type DayPlan } from '../src/study/plans';
+import { dayKey, isDayPlan, itemFor, nextOpenItem, planProgress, topicSuggestions, type DayPlan } from '../src/study/plans';
 import {
   cleanName,
   cleanTopic,
@@ -120,5 +120,30 @@ describe('plans', () => {
     const sessions = [focus('m', 'Limits', true, 1), focus('m', 'integrals', true, 3), focus('p', 'Optics')];
     const plans: DayPlan[] = [{ day: '2026-12-05', items: [{ id: 'x', subjectId: 'm', topic: 'Integrals', epochs: 1 }] }];
     expect(topicSuggestions('m', sessions, plans)).toEqual(['Integrals', 'Limits']);
+  });
+});
+
+describe('choosing what to study next', () => {
+  const plan: DayPlan = {
+    day: '2026-12-16',
+    items: [
+      { id: 'a', subjectId: 'p', topic: 'Optics', epochs: 2 },
+      { id: 'b', subjectId: 'm', epochs: 3 },
+      { id: 'c', subjectId: 'h', epochs: 1 },
+    ],
+  };
+  const progress = (done: Record<string, number>) => ({ done, planned: 6, achieved: 0, unplanned: 0 });
+
+  it('finds the row being studied by subject and topic', () => {
+    expect(itemFor(plan, { subjectId: 'p', topic: ' optics ' })?.id).toBe('a');
+    expect(itemFor(plan, { subjectId: 'p' })).toBeUndefined();
+    expect(itemFor(plan, undefined)).toBeUndefined();
+  });
+
+  it('suggests the first unfinished row, other than the current one', () => {
+    expect(nextOpenItem(plan, progress({ a: 2, b: 1 }))?.id).toBe('b');
+    expect(nextOpenItem(plan, progress({ a: 2, b: 1 }), plan.items[1])?.id).toBe('c');
+    expect(nextOpenItem(plan, progress({ a: 2, b: 3, c: 1 }))).toBeUndefined();
+    expect(nextOpenItem(undefined, progress({}))).toBeUndefined();
   });
 });

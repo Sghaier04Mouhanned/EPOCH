@@ -6,7 +6,7 @@ import { useDaySessions, type DayHistory, type Loadable } from '../app/useDaySes
 import { useStudy } from '../app/useStudy';
 import type { TimerSnapshot } from '../app/timerStore';
 import { dailyTotals, startOfDay, streakDays, summarizeDay } from '../stats/day';
-import { dayKey, planProgress, topicSuggestions } from '../study/plans';
+import { dayKey, isItemDone, itemFor, nextOpenItem, planProgress, topicSuggestions } from '../study/plans';
 import type { Subject } from '../study/subjects';
 import { DayStrip, type LiveBlock } from './DayStrip';
 import { PHASE_LABEL, formatCountdown, formatDay, formatDuration, formatTime, plural } from './format';
@@ -88,6 +88,13 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
         ? 'paused'
         : `${PHASE_LABEL[next.phase].toLowerCase()} next`;
   const target = state.target ? byId.get(state.target.subjectId) : undefined;
+  // Suggest the next plan row when nothing is chosen, or when the chosen row is done.
+  // Only a suggestion: the person picks it, or anything else.
+  const currentItem = itemFor(studyData?.plan, state.target);
+  const currentDone = currentItem ? isItemDone(currentItem, planned) : false;
+  const nextItem = nextOpenItem(studyData?.plan, planned, currentItem);
+  const suggested = !state.target || currentDone ? nextItem : undefined;
+  const suggestedSubject = suggested ? byId.get(suggested.subjectId) : undefined;
 
   return (
     <>
@@ -100,11 +107,26 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
 
       <div className="grid">
         <section className="panel countdown" aria-label="Countdown">
-          <p className={`studying${target ? '' : ' is-empty'}`} style={subjectStyle(target)}>
+          <div className={`studying${target ? '' : ' is-empty'}`} style={subjectStyle(target)}>
             <i className="dot dot-subject" aria-hidden="true" />
             {isFocus ? 'Studying ' : 'After the break: '}
             <span className="studying-what">{studyLabel(target, state.target?.topic, 'no subject chosen')}</span>
-          </p>
+            {currentDone && <span className="studying-note">· done for today</span>}
+            {suggested && suggestedSubject && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-small studying-next"
+                style={subjectStyle(suggestedSubject)}
+                onClick={() => store.setTarget({ subjectId: suggested.subjectId, topic: suggested.topic })}
+              >
+                <i className="dot dot-subject" aria-hidden="true" />
+                <span>
+                  {state.target ? 'Switch to ' : 'Study '}
+                  {studyLabel(suggestedSubject, suggested.topic)}
+                </span>
+              </button>
+            )}
+          </div>
 
           <p
             className={`digits${c.status === 'paused' ? ' is-paused' : ''}`}
@@ -161,6 +183,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           onEdit={() => setEditing(true)}
           suggestions={suggestions}
           remaining={remaining}
+          next={nextItem}
         />
 
         <HistoryPanels snapshot={snapshot} history={history} byId={byId} phases={phases} />

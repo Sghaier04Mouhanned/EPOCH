@@ -2,7 +2,7 @@
 // Progress is counted from that day's completed focus sessions, by subject and
 // topic. Nothing here moves the timer: the person chooses what to study.
 
-import type { SessionRecord } from '../engine/pomodoro';
+import type { SessionRecord, StudyTarget } from '../engine/pomodoro';
 import { isRecord } from '../storage/kv';
 import { cleanTopic, topicKey } from './subjects';
 
@@ -94,6 +94,24 @@ export function planProgress(plan: DayPlan | undefined, sessions: SessionRecord[
   const planned = items.reduce((sum, i) => sum + i.epochs, 0);
   const achieved = items.reduce((sum, i) => sum + Math.min(done[i.id]!, i.epochs), 0);
   return { done, planned, achieved, unplanned };
+}
+
+/** The plan row for what is being studied: the same subject and topic. */
+export function itemFor(plan: DayPlan | undefined, target: StudyTarget | undefined): PlanItem | undefined {
+  if (!target) return undefined;
+  return plan?.items.find((i) => i.subjectId === target.subjectId && topicKey(i.topic) === topicKey(target.topic));
+}
+
+/** Whether a row has reached its target today. */
+export const isItemDone = (item: PlanItem, progress: PlanProgress) => (progress.done[item.id] ?? 0) >= item.epochs;
+
+/**
+ * The row to suggest next: the first one, in plan order, still short of its
+ * target, other than the one being studied. Only a suggestion: nothing
+ * switches until the person picks it.
+ */
+export function nextOpenItem(plan: DayPlan | undefined, progress: PlanProgress, current?: PlanItem): PlanItem | undefined {
+  return plan?.items.find((i) => i !== current && !isItemDone(i, progress));
 }
 
 /** Topics used before for a subject, most recent first, without repeats. */

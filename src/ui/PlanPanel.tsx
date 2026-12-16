@@ -1,11 +1,12 @@
 // Today's plan beside the countdown. Each row is something you can choose to
-// study; the choice is yours and the timer never switches on its own. A
-// subject that is not in the plan can be picked too.
+// study; the choice is yours and the timer never switches on its own. Rows
+// show where they stand (studying now, up next, done), and a subject that is
+// not in the plan can be picked too.
 
 import { useId, useState } from 'react';
 import type { StudyTarget } from '../engine/pomodoro';
 import type { BrowserApp } from '../app/browser';
-import type { PlanProgress, DayPlan } from '../study/plans';
+import type { DayPlan, PlanItem, PlanProgress } from '../study/plans';
 import { activeSubjects, cleanTopic, MAX_TOPIC, topicKey, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
 import { plural } from './format';
@@ -25,6 +26,8 @@ export function PlanPanel(props: {
   suggestions: (subjectId: string) => string[];
   /** "2 epochs left · about 55 m", or "Plan done" when every row is complete. */
   remaining: string;
+  /** The row suggested next, marked "Up next". */
+  next: PlanItem | undefined;
 }) {
   const { app, plan, progress, target } = props;
   const byId = new Map(props.subjects.map((s) => [s.id, s]));
@@ -63,11 +66,14 @@ export function PlanPanel(props: {
             const subject = byId.get(item.subjectId);
             const done = progress.done[item.id] ?? 0;
             const current = sameItem(target, item.subjectId, item.topic);
+            const finished = done >= item.epochs;
+            const status = current ? 'Studying now' : finished ? 'Done' : props.next?.id === item.id ? 'Up next' : undefined;
+            const state = current ? ' is-current' : finished ? ' is-done' : status ? ' is-next' : '';
             return (
               <li key={item.id}>
                 <button
                   type="button"
-                  className={`row-card plan-item${current ? ' is-current' : ''}${done >= item.epochs ? ' is-done' : ''}`}
+                  className={`row-card plan-item${state}`}
                   style={subjectStyle(subject)}
                   aria-pressed={current}
                   onClick={() => choose(current ? undefined : { subjectId: item.subjectId, topic: item.topic })}
@@ -75,14 +81,32 @@ export function PlanPanel(props: {
                   <i className="dot dot-subject" aria-hidden="true" />
                   <span className="row-main">
                     <span className="row-label">{subject?.name ?? 'Unknown subject'}</span>
-                    <span className="row-sub">{current ? 'Studying now' : (item.topic ?? 'Any topic')}</span>
+                    <span className="row-sub">
+                      {item.topic ?? 'Any topic'}
+                      {status && <span className="plan-status"> · {status}</span>}
+                    </span>
                   </span>
-                  <span className="pips" aria-label={`${done} of ${plural(item.epochs, 'epoch')} done`}>
-                    {Array.from({ length: item.epochs }, (_, k) => (
-                      <i key={k} className={k < done ? 'pip is-filled' : 'pip'} aria-hidden="true" />
-                    ))}
-                    {done > item.epochs && <span className="pip-extra num">+{done - item.epochs}</span>}
-                  </span>
+                  {finished ? (
+                    <span className="plan-check num" aria-label={`${done} of ${plural(item.epochs, 'epoch')} done`}>
+                      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                        <path
+                          d="M3.5 8.5l3 3 6-7"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      {done}/{item.epochs}
+                    </span>
+                  ) : (
+                    <span className="pips" aria-label={`${done} of ${plural(item.epochs, 'epoch')} done`}>
+                      {Array.from({ length: item.epochs }, (_, k) => (
+                        <i key={k} className={k < done ? 'pip is-filled' : 'pip'} aria-hidden="true" />
+                      ))}
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -90,7 +114,12 @@ export function PlanPanel(props: {
         </ul>
       )}
 
-      {items.length > 0 && <p className="plan-summary num">{props.remaining}</p>}
+      {items.length > 0 && (
+        <p className="plan-summary num">
+          {props.remaining}
+          {!target && props.next && <span className="plan-hint">Pick a row to tag your next epoch with it.</span>}
+        </p>
+      )}
 
       {target && !inPlan && (
         <p className="off-plan" style={subjectStyle(byId.get(target.subjectId))}>

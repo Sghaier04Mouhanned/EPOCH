@@ -1406,8 +1406,33 @@ body.is-locked {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 16px;
+  min-height: 28px; /* the suggestion's height, so the digits stay put when it appears */
+  margin: 0 0 12px;
   color: var(--muted);
+}
+
+.studying-note {
+  white-space: nowrap;
+}
+
+.btn-small {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.studying-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.studying-next span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .studying-what {
@@ -1423,7 +1448,7 @@ body.is-locked {
   font-weight: 400;
 }
 
-.studying.is-empty .dot-subject {
+.studying.is-empty > .dot-subject {
   background: var(--raised-2);
 }
 
@@ -1436,7 +1461,7 @@ body.is-locked {
 
 .plan-item {
   width: 100%;
-  border: 0;
+  border: 1px solid transparent;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1448,12 +1473,54 @@ body.is-locked {
   background: var(--raised-2);
 }
 
+/* Studying now: the row takes its subject's colour as an edge and a faint wash. */
 .plan-item.is-current {
-  background: var(--raised-2);
+  border-color: var(--subject, var(--accent));
+  background: color-mix(in srgb, var(--subject, var(--accent)) 8%, var(--raised));
 }
 
-.plan-item.is-current .row-sub {
+.plan-item.is-current .row-sub,
+.plan-item.is-next .row-sub {
   color: var(--muted);
+}
+
+.plan-status {
+  font-weight: 500;
+}
+
+.plan-item.is-current .plan-status {
+  color: var(--text);
+}
+
+/* Done: still there to pick, but it steps back from the card's surface. */
+.plan-item.is-done {
+  background: transparent;
+}
+
+.plan-item.is-done:hover {
+  background: var(--raised);
+}
+
+.plan-item.is-done .row-label {
+  color: var(--muted);
+}
+
+.plan-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.plan-check svg {
+  color: var(--subject, var(--accent));
+}
+
+.plan-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--faint);
 }
 
 .pips {
@@ -1476,10 +1543,6 @@ body.is-locked {
   background: var(--subject, var(--accent));
 }
 
-.pip-extra {
-  font-size: 12px;
-  color: var(--muted);
-}
 
 .plan-summary {
   margin: 0;
@@ -2143,6 +2206,17 @@ body.is-locked {
 
   .subject-row {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* The suggestion gets a line of its own rather than squeezing the subject. */
+  .studying {
+    flex-wrap: wrap;
+  }
+
+  .studying-next {
+    flex-basis: 100%;
+    justify-content: center;
+    height: 36px;
   }
 
   .subject-row .swatches {
