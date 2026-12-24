@@ -263,6 +263,9 @@ function HistoryPanels(props: {
   const { snapshot, history, byId, phases, shift } = props;
   const upNext = useRef<HTMLOListElement>(null);
   useFlip(upNext);
+  // A session just finished or stopped opens in at the top; the rest slide down.
+  const sessionList = useRef<HTMLUListElement>(null);
+  useFlip(sessionList);
   const { state, settings, now } = snapshot;
   const c = state.countdown;
   const dayStart = startOfDay(now);
@@ -386,11 +389,11 @@ function HistoryPanels(props: {
         ) : latest.length === 0 ? (
           <p className="empty">No sessions yet today. Each one you finish or stop appears here and on the timeline.</p>
         ) : (
-          <ul className="session-list">
+          <ul ref={sessionList} className="session-list">
             {latest.map((s) => {
               const subject = s.subjectId ? byId.get(s.subjectId) : undefined;
               return (
-                <li key={`${s.startedAt}-${s.phase}`} className="session" style={subjectStyle(subject)}>
+                <li key={`${s.startedAt}-${s.phase}`} data-flip={`${s.startedAt}-${s.phase}`} className="session" style={subjectStyle(subject)}>
                   <span className="session-phase">
                     <i className={`dot ${s.phase !== 'focus' ? 'dot-break' : subject ? 'dot-subject' : 'dot-focus'}`} aria-hidden="true" />
                     <span className="session-what">{s.phase === 'focus' ? studyLabel(subject, s.topic, 'Focus') : PHASE_LABEL[s.phase]}</span>
