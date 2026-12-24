@@ -280,7 +280,7 @@ function Completion({ stats }: { stats: RangeStats }) {
     <div className="completion">
       <div className="completion-head">
         <span>Finished as planned</span>
-        <span className="num completion-value">{total ? `${Math.round(share * 100)}%` : '—'}</span>
+        <span className="num completion-value">{total ? <CountUp value={Math.round(share * 100)} format={(n) => `${n}%`} /> : '—'}</span>
       </div>
       <div
         className="track"

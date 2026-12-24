@@ -3,6 +3,7 @@
 
 import type { PlanReality, SubjectTime } from '../stats/subjects';
 import type { Subject } from '../study/subjects';
+import { CountUp } from './Digits';
 import { formatDuration, plural } from './format';
 import { subjectStyle } from './subjectStyle';
 
@@ -80,7 +81,9 @@ export function PlanRealityPanel(props: { reality: PlanReality; subjects: Map<st
           <div className="completion">
             <div className="completion-head">
               <span>Planned epochs done</span>
-              <span className="num completion-value">{Math.round(share * 100)}%</span>
+              <span className="num completion-value">
+                <CountUp value={Math.round(share * 100)} format={(n) => `${n}%`} />
+              </span>
             </div>
             <div
               className="track"
