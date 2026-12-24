@@ -2845,6 +2845,36 @@ body.is-locked {
   animation-timing-function: ease-out;
 }
 
+/*
+ * Changing screen (App.tsx): the old screen fades out while the new one fades
+ * up, overlapping. The top bar stays live, so its underline slides on top.
+ */
+:root[data-transition='screen']::view-transition-old(root) {
+  animation: fade-out 180ms ease-out both;
+}
+
+:root[data-transition='screen']::view-transition-new(root) {
+  animation: fade-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+
+:root[data-transition='screen'] .topbar {
+  view-transition-name: topbar;
+}
+
+:root[data-transition='screen']::view-transition-old(topbar) {
+  display: none;
+}
+
+:root[data-transition='screen']::view-transition-new(topbar) {
+  animation: none;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fill,
   .fill.is-handing-off,

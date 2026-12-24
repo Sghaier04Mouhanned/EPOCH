@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { elapsedMs, remainingMs } from '../engine/countdown';
 import type { BrowserApp } from '../app/browser';
 import { useTimer } from '../app/useTimer';
@@ -26,8 +27,25 @@ function readRoute(): Route {
 
 function useRoute(): Route {
   return useSyncExternalStore((cb) => {
-    window.addEventListener('hashchange', cb);
-    return () => window.removeEventListener('hashchange', cb);
+    let shown = readRoute();
+    // A new screen crossfades in a view transition: the old one fades out as the new one fades up
+    // (CSS under data-transition="screen"). Wrapped has its own entrance, so it switches plainly.
+    const onHash = () => {
+      const next = readRoute();
+      const plain =
+        next === shown ||
+        next === 'wrapped' ||
+        shown === 'wrapped' ||
+        typeof document.startViewTransition !== 'function' ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
+      shown = next;
+      if (plain) return cb();
+      const root = document.documentElement;
+      root.dataset.transition = 'screen';
+      document.startViewTransition(() => flushSync(cb)).finished.finally(() => delete root.dataset.transition);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, readRoute);
 }
 
