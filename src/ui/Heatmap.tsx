@@ -2,6 +2,7 @@
 // raised tone to the full accent. Hours with no focus on any day are trimmed
 // from the ends, keeping at least eight hours.
 
+import type { CSSProperties } from 'react';
 import { formatDuration } from './format';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -39,10 +40,12 @@ export function Heatmap({ matrix, rangeLabel }: { matrix: number[][]; rangeLabel
         {matrix.map((row, d) => (
           <div key={DAYS[d]} className="heat-row">
             <span className="heat-day">{DAYS[d]}</span>
-            {hours.map((h) => (
+            {hours.map((h, i) => (
               <span
                 key={h}
                 className={`heat-cell level-${level(row[h] ?? 0, max)}`}
+                // Row plus column: on Stats the cells fill in as a diagonal wave from the top left.
+                style={{ '--w': d + i } as CSSProperties}
                 title={`${DAYS[d]} ${label(h)}: ${formatDuration(row[h] ?? 0)} ${rangeLabel}`}
               />
             ))}

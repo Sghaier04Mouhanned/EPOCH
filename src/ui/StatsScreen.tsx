@@ -90,8 +90,9 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
 
       <WrapTeaser app={app} now={now} />
 
-      {/* Remounted when the data arrives and when the period changes, so the charts draw in again. */}
-      <div key={`${loaded}-${range}`} className="grid draws-in">
+      {/* Remounted when the data arrives and when the period changes, so the charts draw in again
+          (only once there is data: an empty heatmap would otherwise fade in just before the real one). */}
+      <div key={`${loaded}-${range}`} className={loaded ? 'grid draws-in' : 'grid'}>
         <section className="panel kpis" aria-label={`Totals ${rangeLabel}`}>
           <dl className="figures figures-kpi">
             <Kpi label="Focused" loaded={loaded} value={<CountUp value={stats.focusedMs} format={formatDuration} />}>

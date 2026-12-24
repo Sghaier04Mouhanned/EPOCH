@@ -1199,6 +1199,19 @@ a {
   background: var(--accent);
 }
 
+/* Stats: the hours with focus fill in as a diagonal wave from the top left, 22 ms per step (empty ones stay put). */
+.draws-in .heat-grid .heat-cell:not(.level-0) {
+  animation: heat-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--w, 0) * 22ms);
+}
+
+@keyframes heat-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
 .heat-hour {
   margin-top: 4px;
   font-size: 12px;
@@ -2745,6 +2758,7 @@ body.is-locked {
   .swatches .swatch-pick,
   .draws-in .bar,
   .draws-in .kpi-note,
+  .draws-in .heat-grid .heat-cell:not(.level-0),
   .draws-in .barlist-track span,
   .draws-in .subject-bar-track span,
   .draws-in .plan-bar-track span,
