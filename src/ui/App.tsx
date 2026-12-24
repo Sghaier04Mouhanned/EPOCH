@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { remainingMs } from '../engine/countdown';
 import type { BrowserApp } from '../app/browser';
 import { useTimer } from '../app/useTimer';
@@ -8,6 +8,7 @@ import { PHASE_LABEL, formatCountdown } from './format';
 import { SettingsScreen } from './SettingsScreen';
 import { StatsScreen } from './StatsScreen';
 import { TimerScreen } from './TimerScreen';
+import { useWidth } from './useWidth';
 import { WrappedRoute } from './WrappedRoute';
 
 type Route = 'timer' | 'stats' | 'settings' | 'wrapped';
@@ -45,6 +46,16 @@ export function App({ app }: { app: BrowserApp }) {
 
   const focusRunning = isFocusRunning(state);
   const overlay = usePresence(focusRunning, FOCUS_EXIT_MS);
+  // Wrapped opens over Stats, which stays the screen (and the tab) underneath.
+  const screen = route === 'wrapped' ? 'stats' : route;
+
+  // The underline under the current tab, which slides to a new one (placed again if the links' widths change).
+  const [nav, navWidth] = useWidth<HTMLElement>();
+  const [underline, setUnderline] = useState<{ left: number; width: number }>();
+  useLayoutEffect(() => {
+    const link = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    setUnderline(link ? { left: link.offsetLeft, width: link.offsetWidth } : undefined);
+  }, [screen, navWidth, nav]);
 
   return (
     <>
@@ -56,19 +67,29 @@ export function App({ app }: { app: BrowserApp }) {
             <Mark />
             Epoch
           </a>
-          <nav aria-label="Main">
+          <nav ref={nav} aria-label="Main">
             {ROUTES.map((r) => (
-              <a key={r.id} href={r.href} aria-current={route === r.id || (route === 'wrapped' && r.id === 'stats') ? 'page' : undefined}>
+              <a key={r.id} href={r.href} aria-current={screen === r.id ? 'page' : undefined}>
                 {r.label}
               </a>
             ))}
+            {underline && (
+              <span
+                className="nav-underline"
+                style={{ transform: `translateX(${underline.left}px)`, width: underline.width }}
+                aria-hidden="true"
+              />
+            )}
           </nav>
         </div>
       </header>
       <main className={focusRunning || route === 'wrapped' ? 'canvas is-behind' : 'canvas'} inert={focusRunning || route === 'wrapped'}>
-        {route === 'timer' && <TimerScreen app={app} snapshot={snapshot} />}
-        {(route === 'stats' || route === 'wrapped') && <StatsScreen app={app} snapshot={snapshot} />}
-        {route === 'settings' && <SettingsScreen app={app} snapshot={snapshot} />}
+        {/* A new screen rises into place. */}
+        <div key={screen} className="screen">
+          {screen === 'timer' && <TimerScreen app={app} snapshot={snapshot} />}
+          {screen === 'stats' && <StatsScreen app={app} snapshot={snapshot} />}
+          {screen === 'settings' && <SettingsScreen app={app} snapshot={snapshot} />}
+        </div>
       </main>
     </>
   );
