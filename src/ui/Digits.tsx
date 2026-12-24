@@ -8,7 +8,10 @@
 // hidden from assistive technology; the element with role="timer" around them
 // carries the time.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+const COUNT_MS = 800;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Digits({ value, className }: { value: string; className?: string }) {
   const previous = useRef(value);
@@ -31,6 +34,29 @@ export function Digits({ value, className }: { value: string; className?: string
       })}
     </span>
   );
+}
+
+/**
+ * A figure that counts up from zero when it first appears (easing out over
+ * 800 ms), then simply follows its value, live updates included.
+ */
+export function CountUp({ value, format = String }: { value: number; format?: (n: number) => string }) {
+  const [progress, setProgress] = useState(() => (reducedMotion() ? 1 : 0));
+  useEffect(() => {
+    if (reducedMotion()) return;
+    // Timed from the first frame: a frame's timestamp can be earlier than performance.now() here.
+    let start: number | undefined;
+    let frame = 0;
+    const step = (t: number) => {
+      start ??= t;
+      const p = Math.min(1, (t - start) / COUNT_MS);
+      setProgress(p);
+      if (p < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <>{format(Math.round(value * (1 - (1 - progress) ** 3)))}</>;
 }
 
 /** A count that drops into place when it changes, like the countdown's digits. Not on the first render. */

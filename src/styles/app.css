@@ -1086,6 +1086,11 @@ a {
   margin: 4px 0 0;
 }
 
+/* The comparison fades in once the figures above it have counted up (CountUp, 800 ms). */
+.draws-in .kpi-note {
+  animation: fade-in 260ms ease-out 700ms backwards;
+}
+
 .delta {
   font-size: 12px;
   line-height: 16px;
@@ -2739,6 +2744,7 @@ body.is-locked {
   .plan-status.enters,
   .swatches .swatch-pick,
   .draws-in .bar,
+  .draws-in .kpi-note,
   .draws-in .barlist-track span,
   .draws-in .subject-bar-track span,
   .draws-in .plan-bar-track span,

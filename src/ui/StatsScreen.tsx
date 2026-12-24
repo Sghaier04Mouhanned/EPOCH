@@ -11,6 +11,7 @@ import { dayKey } from '../study/plans';
 import { BySubjectPanel, PlanRealityPanel } from './SubjectPanels';
 import { WrapTeaser } from './WrappedRoute';
 import { DayColumns } from './DayColumns';
+import { CountUp } from './Digits';
 import { formatDuration, plural } from './format';
 import { Heatmap } from './Heatmap';
 import { Segmented } from './Segmented';
@@ -93,10 +94,10 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
       <div key={`${loaded}-${range}`} className="grid draws-in">
         <section className="panel kpis" aria-label={`Totals ${rangeLabel}`}>
           <dl className="figures figures-kpi">
-            <Kpi label="Focused" loaded={loaded} value={formatDuration(stats.focusedMs)}>
+            <Kpi label="Focused" loaded={loaded} value={<CountUp value={stats.focusedMs} format={formatDuration} />}>
               <Delta now={stats.focusedMs} before={stats.previous?.focusedMs} range={range} format={formatDuration} />
             </Kpi>
-            <Kpi label="Daily average" loaded={loaded} value={formatDuration(stats.dailyAverageMs)}>
+            <Kpi label="Daily average" loaded={loaded} value={<CountUp value={stats.dailyAverageMs} format={formatDuration} />}>
               {stats.countedDays < range && sessions.some((s) => s.phase === 'focus') ? (
                 <span className="delta">over {plural(stats.countedDays, 'day')} of history</span>
               ) : (
@@ -108,7 +109,7 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
               loaded={loaded}
               value={
                 <>
-                  {stats.completed}
+                  <CountUp value={stats.completed} />
                   <span className="unit"> {stats.completed === 1 ? 'epoch' : 'epochs'}</span>
                 </>
               }
@@ -120,7 +121,7 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
               loaded={loaded}
               value={
                 <>
-                  {stats.currentStreak}
+                  <CountUp value={stats.currentStreak} />
                   <span className="unit"> {stats.currentStreak === 1 ? 'day' : 'days'}</span>
                 </>
               }
