@@ -2,7 +2,9 @@
 // fixed-width slot. Tabular figures would do the same job, but Inter's
 // tabular "1" carries a foot serif that reads as a typewriter at large sizes.
 // A digit that just changed is a new element with the "rolls" class, so it
-// drops into place (CSS); nothing animates on the first render. The slots are
+// drops into place (CSS); nothing animates on the first render. The colon is
+// new every time the value changes, so while the timer runs it can soften once
+// a second (the `is-running` class on a parent, in CSS). The slots are
 // hidden from assistive technology; the element with role="timer" around them
 // carries the time.
 
@@ -21,7 +23,7 @@ export function Digits({ value, className }: { value: string; className?: string
         const changed = before.length === value.length && before[i] !== ch;
         return (
           <span key={i} className={ch === ':' ? 'slot slot-colon' : 'slot'}>
-            <span key={ch} className={changed ? 'slot-char rolls' : 'slot-char'}>
+            <span key={ch === ':' ? value : ch} className={changed ? 'slot-char rolls' : 'slot-char'}>
               {ch}
             </span>
           </span>

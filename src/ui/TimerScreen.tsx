@@ -137,7 +137,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </div>
 
           <p
-            className={`digits${c.status === 'paused' ? ' is-paused' : ''}`}
+            className={`digits${c.status === 'paused' ? ' is-paused' : c.status === 'running' ? ' is-running' : ''}`}
             role="timer"
             aria-live="off"
             aria-label={formatCountdown(left)}

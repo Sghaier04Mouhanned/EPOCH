@@ -304,6 +304,30 @@ a {
   color: var(--faint);
 }
 
+/* Running: the colon softens once a second. Paused: the grey digits breathe, so they never look frozen. */
+.is-running .slot-colon .slot-char {
+  animation: colon-tick 1s ease-out;
+}
+
+@keyframes colon-tick {
+  from {
+    opacity: 0.3;
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+.digits.is-paused .digits-slots {
+  animation: breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.6;
+  }
+}
+
 .progress {
   margin-top: auto;
   padding-top: 28px;
@@ -2557,6 +2581,8 @@ body.is-locked {
 
   .focus-digits,
   .slot-char.rolls,
+  .is-running .slot-colon .slot-char,
+  .digits.is-paused .digits-slots,
   .title-row .enters,
   .wrap-card > * {
     animation: none;

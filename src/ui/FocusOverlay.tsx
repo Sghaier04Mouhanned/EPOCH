@@ -47,7 +47,7 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
       aria-modal="true"
       aria-label="Focus session"
     >
-      <p className={`focus-digits${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
+      <p className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
         <Digits value={time} />
       </p>
       <button ref={pause} type="button" className="btn btn-primary focus-pause" onClick={store.pause} aria-keyshortcuts="Space">
