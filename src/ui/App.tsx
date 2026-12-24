@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { remainingMs } from '../engine/countdown';
+import { elapsedMs, remainingMs } from '../engine/countdown';
 import type { BrowserApp } from '../app/browser';
 import { useTimer } from '../app/useTimer';
 import { FOCUS_EXIT_MS, FocusOverlay, isFocusRunning } from './FocusOverlay';
@@ -64,7 +64,10 @@ export function App({ app }: { app: BrowserApp }) {
       <header className={focusRunning || route === 'wrapped' ? 'topbar is-behind' : 'topbar'} inert={focusRunning || route === 'wrapped'}>
         <div className="topbar-inner">
           <a className="wordmark" href="#/">
-            <Mark />
+            <Mark
+              progress={state.countdown.status === 'idle' ? undefined : elapsedMs(state.countdown, now) / state.countdown.durationMs}
+              isBreak={state.phase !== 'focus'}
+            />
             Epoch
           </a>
           <nav ref={nav} aria-label="Main">
@@ -95,12 +98,29 @@ export function App({ app }: { app: BrowserApp }) {
   );
 }
 
-/** A ring with a quarter elapsed: the product's mark. */
-function Mark() {
+/**
+ * A ring with a quarter elapsed: the product's mark. While a phase runs (or
+ * is paused) the ring shows that phase's progress instead, lavender for
+ * focus and grey for a break, so it can be read from any screen.
+ */
+function Mark({ progress, isBreak }: { progress: number | undefined; isBreak: boolean }) {
+  const shown = progress ?? 0.25;
   return (
     <svg className="mark" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
       <circle cx="9" cy="9" r="7" fill="none" stroke="var(--raised-2)" strokeWidth="2.5" />
-      <path d="M9 2 A7 7 0 0 1 16 9" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" />
+      <circle
+        className={progress !== undefined && isBreak ? 'mark-arc is-break' : 'mark-arc'}
+        cx="9"
+        cy="9"
+        r="7"
+        fill="none"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        pathLength={100}
+        strokeDasharray="100"
+        strokeDashoffset={100 - Math.min(1, shown) * 100}
+        transform="rotate(-90 9 9)"
+      />
     </svg>
   );
 }

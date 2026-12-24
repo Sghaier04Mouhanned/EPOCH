@@ -187,6 +187,18 @@ a {
   gap: 24px;
 }
 
+/* The mark's arc: a quarter at rest, the running phase's progress otherwise (lavender focus, grey break). */
+.mark-arc {
+  stroke: var(--accent);
+  transition:
+    stroke-dashoffset 1s linear,
+    stroke 400ms ease;
+}
+
+.mark-arc.is-break {
+  stroke: var(--faint);
+}
+
 /* Under the current tab, on the bar's edge; it slides when the screen changes. */
 .nav-underline {
   position: absolute;
@@ -2805,6 +2817,7 @@ body.is-locked {
   .plan-item.just-done,
   .colour-toggle::before,
   .nav-underline,
+  .mark-arc,
   .studying .dot-subject,
   .studying-next,
   .btn,
