@@ -24,8 +24,18 @@ export function resolveTheme(pref: ThemePref, prefersLight: boolean): 'light' | 
 
 function apply(pref: ThemePref) {
   const theme = resolveTheme(pref, systemLight());
-  document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', META_COLOUR[theme]);
+  const root = document.documentElement;
+  const swap = () => {
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', META_COLOUR[theme]);
+  };
+  // Crossfade the whole page between the two looks (a view transition), where the browser can.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (root.dataset.theme !== theme && !reduced && typeof document.startViewTransition === 'function') {
+    document.startViewTransition(swap);
+  } else {
+    swap();
+  }
 }
 
 function createThemeStore() {

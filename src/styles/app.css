@@ -2838,6 +2838,13 @@ body.is-locked {
   }
 }
 
+/* Switching theme crossfades the page (theme.ts starts the view transition). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+  animation-timing-function: ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fill,
   .fill.is-handing-off,
