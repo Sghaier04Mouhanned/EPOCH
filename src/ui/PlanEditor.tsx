@@ -5,7 +5,7 @@
 // same way the plan panel counts them, so changing a plan mid-day never
 // hides what has been done.
 
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { SessionRecord, Settings } from '../engine/pomodoro';
 import { epochsSpanMs } from '../engine/schedule';
 import type { BrowserApp } from '../app/browser';
@@ -20,6 +20,28 @@ interface Row {
   subjectId: string;
   topic: string;
   epochs: number;
+}
+
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Open a row from nothing, or fold it shut, so the list never jumps. The gap
+ * above the row (or below it, for a first row) is folded in too.
+ */
+function slideRow(li: HTMLElement, direction: 'open' | 'fold'): Animation {
+  const gap = parseFloat(getComputedStyle(li.parentElement!).rowGap) || 0;
+  const edge = li.previousElementSibling ? 'marginTop' : 'marginBottom';
+  const shut = { height: '0px', opacity: 0, [edge]: `${-gap}px` };
+  const full = { height: `${li.offsetHeight}px`, opacity: 1, [edge]: '0px' };
+  li.style.overflow = 'hidden';
+  const a = direction === 'open'
+    ? li.animate([shut, full], { duration: 260, easing: EASE })
+    : li.animate([full, shut], { duration: 220, easing: EASE, fill: 'forwards' });
+  a.onfinish = () => {
+    if (direction === 'open') li.style.overflow = '';
+  };
+  return a;
 }
 
 // Existing rows keep their item id, so progress already made stays attached to them.
@@ -68,6 +90,14 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
   /** The row just added, whose topic field takes the focus. */
   const [added, setAdded] = useState<string>();
   const listId = useId();
+  const list = useRef<HTMLUListElement>(null);
+  const folding = useRef(new Set<string>());
+
+  // The row just added opens from nothing.
+  useLayoutEffect(() => {
+    const li = added && list.current?.querySelector<HTMLElement>(`[data-row="${added}"]`);
+    if (li && !reducedMotion()) slideRow(li, 'open');
+  }, [added]);
 
   // The rows as a plan, credited with the day's epochs exactly as they will be once saved.
   const draft = (rs: Row[]): DayPlan => ({
@@ -88,8 +118,17 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
     planProgress(draft(rows.filter((r) => r.key !== key)), props.sessions).unplanned - progress.unplanned;
   const remove = (key: string) => {
     if (confirming !== key && orphaned(key) > 0) return setConfirming(key);
-    setRows((rs) => rs.filter((x) => x.key !== key));
     setConfirming(undefined);
+    const drop = () => {
+      folding.current.delete(key);
+      setRows((rs) => rs.filter((x) => x.key !== key));
+    };
+    // Fold the row shut first, then let it go.
+    const li = list.current?.querySelector<HTMLElement>(`[data-row="${key}"]`);
+    if (folding.current.has(key)) return;
+    if (!li || reducedMotion()) return drop();
+    folding.current.add(key);
+    slideRow(li, 'fold').onfinish = drop;
   };
 
   const createSubject = async () => {
@@ -137,14 +176,14 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
       )}
 
       {rows.length > 0 && (
-        <ul className="plan-rows">
+        <ul ref={list} className="plan-rows">
           {rows.map((r) => {
             const subject = subjects.find((s) => s.id === r.subjectId);
             const name = subject?.name ?? 'Unknown subject';
             const done = progress.done[r.key] ?? 0;
             const lost = confirming === r.key ? orphaned(r.key) : 0;
             return (
-              <li key={r.key} className="plan-row" style={subjectStyle(subject)}>
+              <li key={r.key} data-row={r.key} className="plan-row" style={subjectStyle(subject)}>
                 <i className="dot dot-subject" aria-hidden="true" />
                 <span className="plan-row-name">
                   {name}
