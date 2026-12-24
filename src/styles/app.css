@@ -471,6 +471,11 @@ a {
   transform: scale(0.97);
 }
 
+/* A button's words, in their own box so they can fade in when they change (useLabelMorph). */
+.btn-label {
+  display: inline-block;
+}
+
 .btn-primary {
   min-width: 112px;
   background: var(--primary);

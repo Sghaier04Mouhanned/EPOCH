@@ -18,6 +18,7 @@ import { PlanPanel } from './PlanPanel';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
 import { useFlip } from './useFlip';
+import { useLabelMorph } from './useLabelMorph';
 
 const LIST_LIMIT = 5;
 /** How long the bar keeps its quick drain after a phase change (a little over the 520 ms transition). */
@@ -72,6 +73,13 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
       : c.status === 'paused'
         ? { label: 'Resume', run: store.resume }
         : { label: isFocus ? 'Start focus' : 'Start break', run: store.start };
+
+  // The buttons ease to the width of new words instead of jumping.
+  const skipLabel = `Skip to ${PHASE_LABEL[next.phase].toLowerCase()}`;
+  const primaryButton = useRef<HTMLButtonElement>(null);
+  const skipButton = useRef<HTMLButtonElement>(null);
+  useLabelMorph(primaryButton, primary.label);
+  useLabelMorph(skipButton, skipLabel);
 
   // Space starts, pauses and resumes, unless a control has focus (it handles Space itself).
   // While focus runs, the full-screen view owns the key.
@@ -172,11 +180,11 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </div>
 
           <div className="controls">
-            <button type="button" className="btn btn-primary" onClick={primary.run} aria-keyshortcuts="Space">
-              {primary.label}
+            <button ref={primaryButton} type="button" className="btn btn-primary" onClick={primary.run} aria-keyshortcuts="Space">
+              <span className="btn-label">{primary.label}</span>
             </button>
-            <button type="button" className="btn btn-secondary" onClick={store.skip}>
-              Skip to {PHASE_LABEL[next.phase].toLowerCase()}
+            <button ref={skipButton} type="button" className="btn btn-secondary" onClick={store.skip}>
+              <span className="btn-label">{skipLabel}</span>
             </button>
             {c.status !== 'idle' && (
               <button type="button" className="btn btn-text" onClick={store.reset}>
