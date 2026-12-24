@@ -2,6 +2,7 @@
 // data hue. Seven days get weekday names; longer ranges get a date every few
 // columns, always ending on today.
 
+import type { CSSProperties } from 'react';
 import type { DayTotal } from '../stats/day';
 import { formatDuration } from './format';
 import { useWidth } from './useWidth';
@@ -66,7 +67,8 @@ export function DayColumns({ totals, average, label }: { totals: DayTotal[]; ave
               <li key={t.day} title={`${name(t, i)}: ${formatDuration(t.focusedMs)}`}>
                 <span
                   className={i === last ? 'bar bar-today' : 'bar'}
-                  style={{ height: `${(t.focusedMs / top) * 100}%` }}
+                  // --i of --n spaces out the columns rising on Stats (.draws-in).
+                  style={{ height: `${(t.focusedMs / top) * 100}%`, '--i': i, '--n': totals.length } as CSSProperties}
                 />
                 <span className="sr-only">
                   {name(t, i)}: {formatDuration(t.focusedMs)}

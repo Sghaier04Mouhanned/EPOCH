@@ -89,7 +89,8 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
 
       <WrapTeaser app={app} now={now} />
 
-      <div className="grid">
+      {/* Remounted when the data arrives and when the period changes, so the charts draw in again. */}
+      <div key={`${loaded}-${range}`} className="grid draws-in">
         <section className="panel kpis" aria-label={`Totals ${rangeLabel}`}>
           <dl className="figures figures-kpi">
             <Kpi label="Focused" loaded={loaded} value={formatDuration(stats.focusedMs)}>

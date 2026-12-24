@@ -919,6 +919,32 @@ a {
   background: var(--accent);
 }
 
+/* Stats: the columns rise one after another (spread over 300 ms whatever the period), then the bars fill. */
+.draws-in .bar {
+  transform-origin: bottom;
+  animation: bar-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) / var(--n, 1) * 300ms);
+}
+
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.draws-in .barlist-track span,
+.draws-in .subject-bar-track span,
+.draws-in .plan-bar-track span {
+  transform-origin: left;
+  animation: bar-fill 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms backwards;
+}
+
+@keyframes bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 .week-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -2712,6 +2738,10 @@ body.is-locked {
   .plan-check .draws path,
   .plan-status.enters,
   .swatches .swatch-pick,
+  .draws-in .bar,
+  .draws-in .barlist-track span,
+  .draws-in .subject-bar-track span,
+  .draws-in .plan-bar-track span,
   .fill.is-finishing::after,
   .is-running .slot-colon .slot-char,
   .digits.is-paused .digits-slots,
