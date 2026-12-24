@@ -1660,6 +1660,29 @@ body.is-locked {
   color: var(--subject, var(--accent));
 }
 
+/* A row that just reached its target: the tick draws itself and the row eases into its done look. */
+.plan-item.just-done {
+  transition:
+    background-color 420ms ease,
+    border-color 420ms ease;
+}
+
+.plan-check .draws path {
+  stroke-dasharray: 1;
+  animation: check-draw 320ms ease-out 80ms backwards;
+}
+
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A status that just moved here (Up next passing to the following row) fades in. */
+.plan-status.enters {
+  animation: fade-in 300ms ease-out;
+}
+
 .plan-hint {
   display: block;
   margin-top: 4px;
@@ -2653,6 +2676,7 @@ body.is-locked {
   .fill.is-handing-off,
   .fill.is-finishing,
   .upnext .row-card,
+  .plan-item.just-done,
   .btn,
   .topbar nav a,
   .switch,
@@ -2667,6 +2691,8 @@ body.is-locked {
   .rolling.rolls,
   .block.lands,
   .now-line::after,
+  .plan-check .draws path,
+  .plan-status.enters,
   .fill.is-finishing::after,
   .is-running .slot-colon .slot-char,
   .digits.is-paused .digits-slots,

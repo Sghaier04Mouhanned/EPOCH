@@ -193,7 +193,8 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           progress={planned}
           subjects={subjects}
           target={state.target}
-          loading={study.status === 'loading'}
+          // Until today's sessions are in too, so the rows never show a false 0 done (or animate to the real count).
+          loading={study.status === 'loading' || history.status === 'loading'}
           onEdit={() => setEditing(true)}
           suggestions={suggestions}
           remaining={remaining}

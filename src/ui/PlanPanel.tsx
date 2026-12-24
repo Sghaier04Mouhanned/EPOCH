@@ -9,8 +9,10 @@ import type { BrowserApp } from '../app/browser';
 import type { DayPlan, PlanItem, PlanProgress } from '../study/plans';
 import { activeSubjects, cleanTopic, MAX_TOPIC, newId, topicKey, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
+import { Rolling } from './Digits';
 import { plural } from './format';
 import { studyLabel, subjectStyle } from './subjectStyle';
+import { useChange } from './useChange';
 
 const sameItem = (target: StudyTarget | undefined, subjectId: string, topic: string | undefined) =>
   target?.subjectId === subjectId && topicKey(target.topic) === topicKey(topic);
@@ -39,6 +41,18 @@ export function PlanPanel(props: {
   const items = plan?.items ?? [];
   const inPlan = items.some((i) => sameItem(target, i.subjectId, i.topic));
   const [picking, setPicking] = useState(false);
+
+  const rows = items.map((item) => {
+    const done = progress.done[item.id] ?? 0;
+    const current = sameItem(target, item.subjectId, item.topic);
+    const finished = done >= item.epochs;
+    const status = current ? 'Studying now' : finished ? 'Done' : props.next?.id === item.id ? 'Up next' : undefined;
+    return { item, done, current, finished, status };
+  });
+  // Rows that just finished or changed status, against the last snapshot. Nothing animates
+  // while the plan loads, so rows already done when the screen opens just sit there.
+  const change = useChange(props.loading || !plan ? undefined : rows.map((r) => `${r.item.id}=${r.finished ? 1 : 0}${r.status ?? ''}`).join('|'), 0);
+  const before = change.previous ? new Map(change.previous.split('|').map((s) => s.split('=') as [string, string])) : undefined;
 
   const choose = (next: StudyTarget | undefined) => app.store.setTarget(next);
   // Copy the earlier plan as today's, with fresh row ids; it can be edited after.
@@ -87,18 +101,17 @@ export function PlanPanel(props: {
         </div>
       ) : (
         <ul className="rows" aria-label="Choose what to study">
-          {items.map((item) => {
+          {rows.map(({ item, done, current, finished, status }) => {
             const subject = byId.get(item.subjectId);
-            const done = progress.done[item.id] ?? 0;
-            const current = sameItem(target, item.subjectId, item.topic);
-            const finished = done >= item.epochs;
-            const status = current ? 'Studying now' : finished ? 'Done' : props.next?.id === item.id ? 'Up next' : undefined;
             const state = current ? ' is-current' : finished ? ' is-done' : status ? ' is-next' : '';
+            const was = before?.get(item.id);
+            const justDone = finished && was?.startsWith('0') === true;
+            const newStatus = was !== undefined && was.slice(1) !== (status ?? '');
             return (
               <li key={item.id}>
                 <button
                   type="button"
-                  className={`row-card plan-item${state}`}
+                  className={`row-card plan-item${state}${justDone ? ' just-done' : ''}`}
                   style={subjectStyle(subject)}
                   aria-pressed={current}
                   onClick={() => choose(current ? undefined : { subjectId: item.subjectId, topic: item.topic })}
@@ -108,14 +121,20 @@ export function PlanPanel(props: {
                     <span className="row-label">{subject?.name ?? 'Unknown subject'}</span>
                     <span className="row-sub">
                       {item.topic ?? 'Any topic'}
-                      {status && <span className="plan-status"> · {status}</span>}
+                      {status && (
+                        <span key={status} className={`plan-status${newStatus ? ' enters' : ''}`}>
+                          {' '}
+                          · {status}
+                        </span>
+                      )}
                     </span>
                   </span>
                   {finished ? (
                     <span className="plan-check num" aria-label={`${done} of ${plural(item.epochs, 'epoch')} done`}>
-                      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                      <svg viewBox="0 0 16 16" width="14" height="14" className={justDone ? 'draws' : undefined} aria-hidden="true">
                         <path
                           d="M3.5 8.5l3 3 6-7"
+                          pathLength={1}
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="1.8"
@@ -123,7 +142,10 @@ export function PlanPanel(props: {
                           strokeLinejoin="round"
                         />
                       </svg>
-                      {done}/{item.epochs}
+                      <span>
+                        {/* The check replaces the pips as the row finishes, so its count rolls in from new. */}
+                        {justDone ? <span className="rolling rolls">{done}</span> : <Rolling value={done} />}/{item.epochs}
+                      </span>
                     </span>
                   ) : (
                     <span className="pips" aria-label={`${done} of ${plural(item.epochs, 'epoch')} done`}>
