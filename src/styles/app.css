@@ -512,6 +512,11 @@ a {
   background: var(--raised-2);
 }
 
+/* The row that moves up to "Now" lights up gradually as it slides into place (see useFlip). */
+.upnext .row-card {
+  transition: background-color 300ms ease;
+}
+
 .row-main {
   display: grid;
   gap: 2px;
@@ -2618,6 +2623,7 @@ body.is-locked {
   .fill,
   .fill.is-handing-off,
   .fill.is-finishing,
+  .upnext .row-card,
   .btn,
   .topbar nav a,
   .switch,

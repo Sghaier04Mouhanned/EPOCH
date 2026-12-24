@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { elapsedMs, remainingMs } from '../engine/countdown';
 import { epochsSpanMs, upcoming, type PlannedPhase } from '../engine/schedule';
 import type { BrowserApp } from '../app/browser';
@@ -17,6 +17,7 @@ import { PlanEditor } from './PlanEditor';
 import { PlanPanel } from './PlanPanel';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
+import { useFlip } from './useFlip';
 
 const LIST_LIMIT = 5;
 /** How long the bar keeps its quick drain after a phase change (a little over the 520 ms transition). */
@@ -202,7 +203,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           day={day}
         />
 
-        <HistoryPanels snapshot={snapshot} history={history} byId={byId} phases={phases} />
+        <HistoryPanels snapshot={snapshot} history={history} byId={byId} phases={phases} shift={phaseChange.count} />
       </div>
 
       <PlanEditor
@@ -231,8 +232,12 @@ function HistoryPanels(props: {
   history: Loadable<DayHistory>;
   byId: Map<string, Subject>;
   phases: PlannedPhase[];
+  /** Phase changes so far: the Up next rows are keyed by position from it, so they slide up when a phase ends. */
+  shift: number;
 }) {
-  const { snapshot, history, byId, phases } = props;
+  const { snapshot, history, byId, phases, shift } = props;
+  const upNext = useRef<HTMLOListElement>(null);
+  useFlip(upNext);
   const { state, settings, now } = snapshot;
   const c = state.countdown;
   const dayStart = startOfDay(now);
@@ -315,9 +320,9 @@ function HistoryPanels(props: {
         <h2 id="upnext-title" className="panel-title">
           Up next
         </h2>
-        <ol className="rows">
+        <ol ref={upNext} className="rows">
           {phases.map((p, i) => (
-            <li key={p.startsAt} className={`row-card${i === 0 ? ' is-current' : ''}`}>
+            <li key={shift + i} data-flip={shift + i} className={`row-card${i === 0 ? ' is-current' : ''}`}>
               <i className={`dot ${p.phase === 'focus' ? 'dot-focus' : 'dot-break'}`} aria-hidden="true" />
               <span className="row-main">
                 <span className="row-label">
