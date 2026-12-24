@@ -11,7 +11,7 @@ import type { Subject } from '../study/subjects';
 import { DayStrip, type LiveBlock } from './DayStrip';
 import { PHASE_LABEL, formatCountdown, formatDay, formatDuration, formatTime, plural } from './format';
 import { DayColumns } from './DayColumns';
-import { Digits } from './Digits';
+import { Digits, Rolling } from './Digits';
 import { isFocusRunning } from './FocusOverlay';
 import { PlanEditor } from './PlanEditor';
 import { PlanPanel } from './PlanPanel';
@@ -21,6 +21,8 @@ import { useChange } from './useChange';
 const LIST_LIMIT = 5;
 /** How long the bar keeps its quick drain after a phase change (a little over the 520 ms transition). */
 const HANDOFF_MS = 700;
+/** The glint and the held-back drain after a finished focus session (see .fill.is-finishing). */
+const FINISH_MS = 1400;
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnapshot }) {
@@ -35,6 +37,9 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   // A new phase: the heading rises in, and the bar drains back quickly while it changes colour.
   const phaseChange = useChange(state.phase, now);
   const handingOff = now - phaseChange.at < HANDOFF_MS;
+  // A focus session ran to its end (skipping one doesn't count it): a light passes over the full bar first.
+  const cycleChange = useChange(state.completedInCycle, now);
+  const finishing = cycleChange.value > (cycleChange.previous ?? Infinity) && now - cycleChange.at < FINISH_MS;
 
   const history = useDaySessions(app, now);
   const day = dayKey(now);
@@ -155,7 +160,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
               aria-valuenow={Math.round(progress * 100)}
             >
               <div
-                className={`fill ${isFocus ? 'fill-focus' : 'fill-break'}${handingOff ? ' is-handing-off' : ''}`}
+                className={`fill ${isFocus ? 'fill-focus' : 'fill-break'}${handingOff ? ' is-handing-off' : ''}${finishing ? ' is-finishing' : ''}`}
                 style={{ clipPath: `inset(0 ${100 - progress * 100}% 0 0 round 999px)` }}
               />
             </div>
@@ -274,7 +279,7 @@ function HistoryPanels(props: {
             <dd className="num">
               {figure(
                 <>
-                  {summary.completed}
+                  <Rolling value={summary.completed} />
                   <span className="unit"> {summary.completed === 1 ? 'epoch' : 'epochs'}</span>
                 </>,
               )}

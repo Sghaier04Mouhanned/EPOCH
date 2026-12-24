@@ -32,3 +32,17 @@ export function Digits({ value, className }: { value: string; className?: string
     </span>
   );
 }
+
+/** A count that drops into place when it changes, like the countdown's digits. Not on the first render. */
+export function Rolling({ value }: { value: number }) {
+  const previous = useRef(value);
+  const changed = previous.current !== value;
+  useEffect(() => {
+    previous.current = value;
+  });
+  return (
+    <span key={value} className={changed ? 'rolling rolls' : 'rolling'}>
+      {value}
+    </span>
+  );
+}

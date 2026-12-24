@@ -27,6 +27,8 @@ const KIND_LABEL: Record<Kind, string> = {
 };
 
 const HOUR = 3_600_000;
+/** A focus block that ended this recently has just been finished: it settles into place. */
+const LANDING_MS = 3_000;
 const MIN_SPAN = 6 * HOUR;
 /** Room one time label needs, e.g. "12:00 PM" at 12px plus air. */
 const LABEL_PX = 76;
@@ -106,7 +108,7 @@ export function DayStrip(props: {
         {sessions.map((s) => (
           <span
             key={`${s.startedAt}-${s.phase}`}
-            className={blockClass(kindOf(s), s.subjectId)}
+            className={`${blockClass(kindOf(s), s.subjectId)}${kindOf(s) === 'focus' && now - s.endedAt < LANDING_MS ? ' lands' : ''}`}
             style={{ left: x(s.startedAt), width: w(s.startedAt, s.endedAt), ...subjectStyle(subjectOf(s.subjectId)) }}
             title={`${s.phase === 'focus' ? studyLabel(subjectOf(s.subjectId), s.topic, 'Focus') : KIND_LABEL.break}${s.phase === 'focus' && !s.completed ? ' (stopped early)' : ''} · ${formatTime(s.startedAt)}–${formatTime(s.endedAt)}`}
           />
