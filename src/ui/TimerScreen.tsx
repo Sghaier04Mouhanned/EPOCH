@@ -19,12 +19,15 @@ import { studyLabel, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
 import { useFlip } from './useFlip';
 import { useLabelMorph } from './useLabelMorph';
+import { usePresence } from './usePresence';
 
 const LIST_LIMIT = 5;
 /** How long the bar keeps its quick drain after a phase change (a little over the 520 ms transition). */
 const HANDOFF_MS = 700;
 /** The glint and the held-back drain after a finished focus session (see .fill.is-finishing). */
 const FINISH_MS = 1400;
+/** The suggestion button's fade out once taken (see .studying-next.is-leaving). */
+const SUGGESTION_EXIT_MS = 160;
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnapshot }) {
@@ -115,6 +118,16 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   const nextItem = nextOpenItem(studyData?.plan, planned, currentItem);
   const suggested = !state.target || currentDone ? nextItem : undefined;
   const suggestedSubject = suggested ? byId.get(suggested.subjectId) : undefined;
+  // The suggestion fades in when it appears, and stays a moment to fade out once taken.
+  const suggestionId = suggested && suggestedSubject ? suggested.id : undefined;
+  const [lastSuggestionId, setLastSuggestionId] = useState(suggestionId);
+  if (suggestionId !== undefined && suggestionId !== lastSuggestionId) setLastSuggestionId(suggestionId);
+  const suggestion = usePresence(suggestionId !== undefined, SUGGESTION_EXIT_MS);
+  const suggestionChange = useChange(suggestionId, now);
+  const shownItem = suggestion.mounted ? studyData?.plan?.items.find((i) => i.id === (suggestionId ?? lastSuggestionId)) : undefined;
+  const shownSubject = shownItem ? byId.get(shownItem.subjectId) : undefined;
+  // A new subject or topic: its name rises in while the dot fades to its colour.
+  const targetChange = useChange(studyLabel(target, state.target?.topic, ''), now);
 
   return (
     <>
@@ -132,19 +145,22 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           <div className={`studying${target ? '' : ' is-empty'}`} style={subjectStyle(target)}>
             <i className="dot dot-subject" aria-hidden="true" />
             {isFocus ? 'Studying ' : 'After the break: '}
-            <span className="studying-what">{studyLabel(target, state.target?.topic, 'no subject chosen')}</span>
+            <span key={targetChange.count} className={targetChange.count ? 'studying-what enters' : 'studying-what'}>
+              {studyLabel(target, state.target?.topic, 'no subject chosen')}
+            </span>
             {currentDone && <span className="studying-note">· done for today</span>}
-            {suggested && suggestedSubject && (
+            {shownItem && shownSubject && (
               <button
                 type="button"
-                className="btn btn-secondary btn-small studying-next"
-                style={subjectStyle(suggestedSubject)}
-                onClick={() => store.setTarget({ subjectId: suggested.subjectId, topic: suggested.topic })}
+                className={`btn btn-secondary btn-small studying-next${suggestion.leaving ? ' is-leaving' : suggestionChange.count ? ' enters' : ''}`}
+                style={subjectStyle(shownSubject)}
+                onClick={() => store.setTarget({ subjectId: shownItem.subjectId, topic: shownItem.topic })}
+                tabIndex={suggestion.leaving ? -1 : undefined}
               >
                 <i className="dot dot-subject" aria-hidden="true" />
                 <span>
                   {state.target ? 'Switch to ' : 'Study '}
-                  {studyLabel(suggestedSubject, suggested.topic)}
+                  {studyLabel(shownSubject, shownItem.topic)}
                 </span>
               </button>
             )}
