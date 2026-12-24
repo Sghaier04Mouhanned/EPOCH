@@ -53,6 +53,11 @@ export function PlanPanel(props: {
   // while the plan loads, so rows already done when the screen opens just sit there.
   const change = useChange(props.loading || !plan ? undefined : rows.map((r) => `${r.item.id}=${r.finished ? 1 : 0}${r.status ?? ''}`).join('|'), 0);
   const before = change.previous ? new Map(change.previous.split('|').map((s) => s.split('=') as [string, string])) : undefined;
+  // Epochs done per row against the last count: the pips just filled pop in.
+  const doneChange = useChange(props.loading || !plan ? undefined : rows.map((r) => `${r.item.id}:${r.done}`).join('|'), 0);
+  const doneBefore = doneChange.previous
+    ? new Map(doneChange.previous.split('|').map((s) => [s.slice(0, s.lastIndexOf(':')), Number(s.slice(s.lastIndexOf(':') + 1))]))
+    : undefined;
 
   const choose = (next: StudyTarget | undefined) => app.store.setTarget(next);
   // Copy the earlier plan as today's, with fresh row ids; it can be edited after.
@@ -72,7 +77,7 @@ export function PlanPanel(props: {
         </h2>
         {items.length > 0 && (
           <span className="panel-meta num">
-            {progress.achieved} of {plural(progress.planned, 'epoch')}
+            <Rolling value={progress.achieved} /> of {plural(progress.planned, 'epoch')}
           </span>
         )}
       </header>
@@ -149,9 +154,11 @@ export function PlanPanel(props: {
                     </span>
                   ) : (
                     <span className="pips" aria-label={`${done} of ${plural(item.epochs, 'epoch')} done`}>
-                      {Array.from({ length: item.epochs }, (_, k) => (
-                        <i key={k} className={k < done ? 'pip is-filled' : 'pip'} aria-hidden="true" />
-                      ))}
+                      {Array.from({ length: item.epochs }, (_, k) => {
+                        const wasDone = doneBefore?.get(item.id);
+                        const pops = wasDone !== undefined && k >= wasDone && k < done;
+                        return <i key={k} className={k < done ? `pip is-filled${pops ? ' pops' : ''}` : 'pip'} aria-hidden="true" />;
+                      })}
                     </span>
                   )}
                 </button>

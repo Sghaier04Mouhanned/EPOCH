@@ -1803,6 +1803,20 @@ body.is-locked {
   background: var(--subject, var(--accent));
 }
 
+/* An epoch just counted toward the row: its pip fills with a small pop. */
+.pip.pops {
+  animation: pip-pop 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes pip-pop {
+  from {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+}
+
 
 .plan-summary {
   margin: 0;
@@ -2808,6 +2822,7 @@ body.is-locked {
   .now-line::after,
   .plan-check .draws path,
   .plan-status.enters,
+  .pip.pops,
   .swatches .swatch-pick,
   .draws-in .bar,
   .draws-in .kpi-note,
