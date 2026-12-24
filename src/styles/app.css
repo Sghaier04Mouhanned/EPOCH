@@ -1461,7 +1461,7 @@ body.is-locked {
 
 .focus-overlay {
   animation: fade-in 300ms ease-out;
-  transition: opacity 200ms ease-out;
+  transition: opacity 300ms ease-out; /* FOCUS_EXIT_MS, while the digits shrink back into the countdown */
   position: fixed;
   inset: 0;
   z-index: 100;

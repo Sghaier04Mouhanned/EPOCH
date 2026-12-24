@@ -1,7 +1,9 @@
 // While a focus session runs, the countdown fills the whole window with one
 // control: Pause. Pausing (or the session ending) returns the normal screen.
+// The digits grow out of the Timer screen's countdown on the way in and
+// shrink back into it on the way out; elsewhere they just settle into place.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { remainingMs } from '../engine/countdown';
 import type { PomodoroState } from '../engine/pomodoro';
 import type { TimerStore } from '../app/timerStore';
@@ -11,10 +13,46 @@ import { formatCountdown } from './format';
 export const isFocusRunning = (state: PomodoroState) =>
   state.phase === 'focus' && state.countdown.status === 'running';
 
+/** Matches the overlay's exit (usePresence in App). */
+export const FOCUS_EXIT_MS = 300;
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The transform that puts `el` over the Timer screen's countdown digits, if they are on the page. */
+function overCountdown(el: HTMLElement): string | undefined {
+  const target = document.querySelector('.countdown .digits .digits-slots')?.getBoundingClientRect();
+  if (!target?.height) return undefined;
+  // Measure where the digits really sit, not where a flight already under way has put them.
+  for (const a of el.getAnimations()) a.cancel();
+  const own = el.getBoundingClientRect();
+  const dx = target.left + target.width / 2 - (own.left + own.width / 2);
+  const dy = target.top + target.height / 2 - (own.top + own.height / 2);
+  return `translate(${dx}px, ${dy}px) scale(${target.height / own.height})`;
+}
+
 export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; now: number; leaving: boolean }) {
   const { store, state, now, leaving } = props;
   const pause = useRef<HTMLButtonElement>(null);
+  const digits = useRef<HTMLParagraphElement>(null);
   const time = formatCountdown(remainingMs(state.countdown, now));
+
+  // In: grow from the countdown's place on the page (hidden behind the overlay, but still laid out).
+  useLayoutEffect(() => {
+    const slots = digits.current?.querySelector<HTMLElement>('.digits-slots');
+    const from = slots && !reducedMotion() ? overCountdown(slots) : undefined;
+    if (!slots || !from) return;
+    digits.current!.style.animation = 'none'; // instead of the plain settle
+    slots.animate([{ transform: from }, { transform: 'none' }], { duration: 460, easing: EASE });
+  }, []);
+
+  // Out: shrink back into the countdown while the overlay fades.
+  useLayoutEffect(() => {
+    const slots = digits.current?.querySelector<HTMLElement>('.digits-slots');
+    const to = leaving && slots && !reducedMotion() ? overCountdown(slots) : undefined;
+    if (!slots || !to) return;
+    slots.animate([{ transform: 'none' }, { transform: to }], { duration: FOCUS_EXIT_MS, easing: EASE, fill: 'forwards' });
+  }, [leaving]);
 
   // Take focus and stop the page behind from scrolling; give both back on the way out.
   useEffect(() => {
@@ -47,7 +85,7 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
       aria-modal="true"
       aria-label="Focus session"
     >
-      <p className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
+      <p ref={digits} className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
         <Digits value={time} />
       </p>
       <button ref={pause} type="button" className="btn btn-primary focus-pause" onClick={store.pause} aria-keyshortcuts="Space">

@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { remainingMs } from '../engine/countdown';
 import type { BrowserApp } from '../app/browser';
 import { useTimer } from '../app/useTimer';
-import { FocusOverlay, isFocusRunning } from './FocusOverlay';
+import { FOCUS_EXIT_MS, FocusOverlay, isFocusRunning } from './FocusOverlay';
 import { usePresence } from './usePresence';
 import { PHASE_LABEL, formatCountdown } from './format';
 import { SettingsScreen } from './SettingsScreen';
@@ -44,7 +44,7 @@ export function App({ app }: { app: BrowserApp }) {
   }, [state, now]);
 
   const focusRunning = isFocusRunning(state);
-  const overlay = usePresence(focusRunning, 200);
+  const overlay = usePresence(focusRunning, FOCUS_EXIT_MS);
 
   return (
     <>
