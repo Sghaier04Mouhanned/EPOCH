@@ -222,6 +222,18 @@ a {
   color: var(--muted);
 }
 
+/* The timer's heading and line under it when the phase changes. */
+.title-row .enters {
+  animation: rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -307,7 +319,16 @@ a {
 .fill {
   height: 100%;
   border-radius: inherit;
-  transition: clip-path 1s linear;
+  transition:
+    clip-path 1s linear,
+    background-color 400ms ease;
+}
+
+/* A new phase: drain back quickly instead of sweeping for a second, while the colour changes. */
+.fill.is-handing-off {
+  transition:
+    clip-path 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 400ms ease;
 }
 
 .fill-focus {
@@ -2524,6 +2545,7 @@ body.is-locked {
 
 @media (prefers-reduced-motion: reduce) {
   .fill,
+  .fill.is-handing-off,
   .btn,
   .topbar nav a,
   .switch,
@@ -2535,6 +2557,7 @@ body.is-locked {
 
   .focus-digits,
   .slot-char.rolls,
+  .title-row .enters,
   .wrap-card > * {
     animation: none;
   }

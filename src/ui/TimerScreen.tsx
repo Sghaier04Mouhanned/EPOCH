@@ -16,8 +16,11 @@ import { isFocusRunning } from './FocusOverlay';
 import { PlanEditor } from './PlanEditor';
 import { PlanPanel } from './PlanPanel';
 import { studyLabel, subjectStyle } from './subjectStyle';
+import { useChange } from './useChange';
 
 const LIST_LIMIT = 5;
+/** How long the bar keeps its quick drain after a phase change (a little over the 520 ms transition). */
+const HANDOFF_MS = 700;
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: TimerSnapshot }) {
@@ -29,6 +32,9 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   const left = remainingMs(c, now);
   const progress = c.status === 'idle' ? 0 : elapsedMs(c, now) / c.durationMs;
   const isFocus = state.phase === 'focus';
+  // A new phase: the heading rises in, and the bar drains back quickly while it changes colour.
+  const phaseChange = useChange(state.phase, now);
+  const handingOff = now - phaseChange.at < HANDOFF_MS;
 
   const history = useDaySessions(app, now);
   const day = dayKey(now);
@@ -99,8 +105,10 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   return (
     <>
       <header className="title-row">
-        <h1>{PHASE_LABEL[state.phase]}</h1>
-        <p className="subline">
+        <h1 key={phaseChange.count} className={phaseChange.count ? 'enters' : undefined}>
+          {PHASE_LABEL[state.phase]}
+        </h1>
+        <p key={`sub-${phaseChange.count}`} className={phaseChange.count ? 'subline enters' : 'subline'}>
           {position} · {status}
         </p>
       </header>
@@ -147,7 +155,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
               aria-valuenow={Math.round(progress * 100)}
             >
               <div
-                className={`fill ${isFocus ? 'fill-focus' : 'fill-break'}`}
+                className={`fill ${isFocus ? 'fill-focus' : 'fill-break'}${handingOff ? ' is-handing-off' : ''}`}
                 style={{ clipPath: `inset(0 ${100 - progress * 100}% 0 0 round 999px)` }}
               />
             </div>
