@@ -2,7 +2,7 @@
 // archived rather than deleted, so past sessions keep their names and colours.
 // No two active subjects share a colour: one already worn can't be picked.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BrowserApp } from '../app/browser';
 import { useStudy } from '../app/useStudy';
 import { dayKey } from '../study/plans';
@@ -144,6 +144,19 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
   const [picking, setPicking] = useState(false);
   const nameId = `subject-${subject.id}-name`;
   const owners = colourOwners(props.subjects, subject.id);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const shownColour = useRef(subject.colour);
+
+  // A new colour: the dot fades to it (CSS) with a small pop.
+  useEffect(() => {
+    if (shownColour.current === subject.colour) return;
+    shownColour.current = subject.colour;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    toggle.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], {
+      duration: 320,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    });
+  }, [subject.colour]);
 
   const commitName = () => {
     const clean = cleanName(name);
@@ -164,6 +177,7 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
   return (
     <li className="subject-row" style={subjectStyle(subject)}>
       <button
+        ref={toggle}
         type="button"
         className="swatch-pick colour-toggle"
         aria-expanded={picking}
@@ -216,7 +230,8 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
                 title={owner ? `Used by ${owner.name}` : COLOUR_NAMES[c]}
                 className="swatch-pick"
                 disabled={Boolean(owner)}
-                style={subjectStyle({ colour: c })}
+                // --i staggers the swatches as the picker opens.
+                style={{ ...subjectStyle({ colour: c }), '--i': c } as CSSProperties}
                 onClick={() => {
                   if (subject.colour !== c) void props.onSave({ ...subject, colour: c });
                   setPicking(false);

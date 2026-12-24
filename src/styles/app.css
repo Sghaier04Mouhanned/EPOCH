@@ -2202,6 +2202,23 @@ body.is-locked {
   outline-offset: -2px;
 }
 
+/* The picker opens in a quick ripple; a subject's dot fades to its new colour. */
+.swatches .swatch-pick {
+  animation: swatch-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 12ms);
+}
+
+@keyframes swatch-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.colour-toggle::before {
+  transition: background-color 220ms ease;
+}
+
 .colour-toggle:hover,
 .colour-toggle[aria-expanded='true'] {
   background: var(--raised);
@@ -2677,6 +2694,7 @@ body.is-locked {
   .fill.is-finishing,
   .upnext .row-card,
   .plan-item.just-done,
+  .colour-toggle::before,
   .btn,
   .topbar nav a,
   .switch,
@@ -2693,6 +2711,7 @@ body.is-locked {
   .now-line::after,
   .plan-check .draws path,
   .plan-status.enters,
+  .swatches .swatch-pick,
   .fill.is-finishing::after,
   .is-running .slot-colon .slot-char,
   .digits.is-paused .digits-slots,
