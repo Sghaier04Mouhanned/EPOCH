@@ -696,6 +696,35 @@ a {
   background: var(--text);
 }
 
+/* A dot caps the line, with a soft pulse every couple of seconds so "now" is easy to find. */
+.now-line::before,
+.now-line::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.now-line::after {
+  animation: now-pulse 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes now-pulse {
+  from {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  75%,
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
 .strip-axis {
   position: relative;
   height: 16px;
@@ -2637,6 +2666,7 @@ body.is-locked {
   .slot-char.rolls,
   .rolling.rolls,
   .block.lands,
+  .now-line::after,
   .fill.is-finishing::after,
   .is-running .slot-colon .slot-char,
   .digits.is-paused .digits-slots,
