@@ -2406,6 +2406,35 @@ body.is-locked {
   background: var(--backdrop);
 }
 
+/* Opening, the dialog rises in as the page dims; closing, both fade (see Dialog.tsx). */
+.dialog[open] {
+  animation: dialog-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dialog[open]::backdrop {
+  animation: fade-in 200ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.dialog.is-closing {
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.dialog.is-closing::backdrop {
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
 .dialog-body {
   display: grid;
   gap: 20px;
@@ -2849,6 +2878,8 @@ body.is-locked {
   .is-running .slot-colon .slot-char,
   .digits.is-paused .digits-slots,
   .title-row .enters,
+  .dialog[open],
+  .dialog[open]::backdrop,
   .studying .studying-what.enters,
   .studying-next.enters,
   .screen,
