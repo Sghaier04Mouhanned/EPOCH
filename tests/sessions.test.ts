@@ -39,6 +39,21 @@ describe('session repo', () => {
     expect(await repo.all()).toEqual([]);
   });
 
+  it('deletes one session and leaves the rest', async () => {
+    const repo = freshRepo();
+    await repo.putMany([toStored(focus(T0)), toStored(focus(T0 + 30 * MIN))]);
+    await repo.remove(toStored(focus(T0)).id);
+    expect((await repo.all()).map((s) => s.startedAt)).toEqual([T0 + 30 * MIN]);
+  });
+
+  it('swaps a session for one with a new start, leaving no copy behind', async () => {
+    const repo = freshRepo();
+    const old = toStored(focus(T0));
+    await repo.put(old);
+    await repo.replace(old.id, toStored(focus(T0 + 5 * MIN)));
+    expect((await repo.all()).map((s) => s.startedAt)).toEqual([T0 + 5 * MIN]);
+  });
+
   it('lets a later write replace an earlier one for the same session', async () => {
     const repo = freshRepo();
     await repo.put(toStored(focus(T0, false)));

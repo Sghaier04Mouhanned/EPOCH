@@ -17,6 +17,13 @@ export function memoryRepo(): SessionRepo & { rows: Map<string, StoredSession> }
     async all() {
       return [...rows.values()];
     },
+    async remove(id) {
+      rows.delete(id);
+    },
+    async replace(id, s) {
+      rows.delete(id);
+      rows.set(s.id, s);
+    },
     async clear() {
       rows.clear();
     },

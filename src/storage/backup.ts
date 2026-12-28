@@ -3,7 +3,8 @@
 // tools in tools/ read the same format.
 //
 //   v1  settings, sessions
-//   v2  + subjects, plans; focus sessions may carry subjectId and topic
+//   v2  + subjects, plans; focus sessions may carry subjectId and topic,
+//       and `added: true` when added by hand (older readers drop the mark)
 //
 // Files of either version import; exports are always the latest version.
 

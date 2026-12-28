@@ -15,13 +15,13 @@ import { Digits, Rolling } from './Digits';
 import { isFocusRunning } from './FocusOverlay';
 import { PlanEditor } from './PlanEditor';
 import { PlanPanel } from './PlanPanel';
+import { SessionsPanel } from './SessionsPanel';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
 import { useFlip } from './useFlip';
 import { useLabelMorph } from './useLabelMorph';
 import { usePresence } from './usePresence';
 
-const LIST_LIMIT = 5;
 /** How long the bar keeps its quick drain after a phase change (a little over the 520 ms transition). */
 const HANDOFF_MS = 700;
 /** The glint and the held-back drain after a finished focus session (see .fill.is-finishing). */
@@ -228,7 +228,16 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           day={day}
         />
 
-        <HistoryPanels snapshot={snapshot} history={history} byId={byId} phases={phases} shift={phaseChange.count} />
+        <HistoryPanels
+          app={app}
+          snapshot={snapshot}
+          history={history}
+          subjects={subjects}
+          byId={byId}
+          suggestions={suggestions}
+          phases={phases}
+          shift={phaseChange.count}
+        />
       </div>
 
       <PlanEditor
@@ -253,19 +262,19 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
 }
 
 function HistoryPanels(props: {
+  app: BrowserApp;
   snapshot: TimerSnapshot;
   history: Loadable<DayHistory>;
+  subjects: Subject[];
   byId: Map<string, Subject>;
+  suggestions: (subjectId: string) => string[];
   phases: PlannedPhase[];
   /** Phase changes so far: the Up next rows are keyed by position from it, so they slide up when a phase ends. */
   shift: number;
 }) {
-  const { snapshot, history, byId, phases, shift } = props;
+  const { app, snapshot, history, subjects, byId, suggestions, phases, shift } = props;
   const upNext = useRef<HTMLOListElement>(null);
   useFlip(upNext);
-  // A session just finished or stopped opens in at the top; the rest slide down.
-  const sessionList = useRef<HTMLUListElement>(null);
-  useFlip(sessionList);
   const { state, settings, now } = snapshot;
   const c = state.countdown;
   const dayStart = startOfDay(now);
@@ -289,7 +298,6 @@ function HistoryPanels(props: {
   const streak = data ? streakDays(data.recent, now) : 0;
   const week = dailyTotals(data?.recent ?? [], now, 7, summary.focusedMs);
   const weekTotal = week.reduce((sum, d) => sum + d.focusedMs, 0);
-  const latest = [...today].reverse().slice(0, LIST_LIMIT);
   const figure = (value: ReactNode) => (data ? value : <span className="skeleton" />);
 
   return (
@@ -367,50 +375,7 @@ function HistoryPanels(props: {
         </ol>
       </section>
 
-      <section className="panel sessions" aria-labelledby="sessions-title">
-        <header className="panel-head">
-          <h2 id="sessions-title" className="panel-title">
-            Sessions today
-          </h2>
-          {today.length > LIST_LIMIT && (
-            <a className="link" href="#/stats">
-              {`View all ${today.length}`}
-            </a>
-          )}
-        </header>
-        {history.status === 'loading' ? (
-          <ul className="session-list" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="session">
-                <span className="skeleton wide" />
-              </li>
-            ))}
-          </ul>
-        ) : latest.length === 0 ? (
-          <p className="empty">No sessions yet today. Each one you finish or stop appears here and on the timeline.</p>
-        ) : (
-          <ul ref={sessionList} className="session-list">
-            {latest.map((s) => {
-              const subject = s.subjectId ? byId.get(s.subjectId) : undefined;
-              return (
-                <li key={`${s.startedAt}-${s.phase}`} data-flip={`${s.startedAt}-${s.phase}`} className="session" style={subjectStyle(subject)}>
-                  <span className="session-phase">
-                    <i className={`dot ${s.phase !== 'focus' ? 'dot-break' : subject ? 'dot-subject' : 'dot-focus'}`} aria-hidden="true" />
-                    <span className="session-what">{s.phase === 'focus' ? studyLabel(subject, s.topic, 'Focus') : PHASE_LABEL[s.phase]}</span>
-                  </span>
-                  <span className="session-time num">
-                    {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
-                  </span>
-                  <span className="session-length num">
-                    {formatDuration(s.actualMs)}
-                    {!s.completed && <span className="session-note">stopped early</span>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <SessionsPanel app={app} snapshot={snapshot} history={history} subjects={subjects} byId={byId} suggestions={suggestions} />
 
       <section className="panel week-panel" aria-labelledby="week-title">
         <header className="panel-head">

@@ -59,6 +59,8 @@ export interface SessionRecord {
   /** Focus records only: the subject and topic being studied when the session ended. */
   subjectId?: string;
   topic?: string;
+  /** Focus records only: added by hand, for time studied away from the timer. */
+  added?: true;
 }
 
 export type Action =

@@ -111,6 +111,18 @@ describe('backup', () => {
     if (parsed.ok) expect(parsed.sessions).toEqual([{ id: sessionId(record), ...record }]);
   });
 
+  it('keeps the mark on a session added by hand, and only on focus sessions', () => {
+    const added: SessionRecord = { ...record, added: true };
+    const breakMarked = { ...record, phase: 'shortBreak', startedAt: T0 + 30 * MIN, endedAt: T0 + 35 * MIN, added: true };
+    const file = { app: 'epoch', version: 2, settings: {}, sessions: [added, breakMarked, { ...record, startedAt: T0 + 60 * MIN, endedAt: T0 + 85 * MIN, added: 'yes' }] };
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed).toMatchObject({ ok: true, skipped: 1 });
+    if (parsed.ok) {
+      expect(parsed.sessions[0]).toEqual(toStored(added));
+      expect(parsed.sessions[1]).not.toHaveProperty('added');
+    }
+  });
+
   it.each([
     ['not JSON', 'nope', 'not valid JSON'],
     ['another app', JSON.stringify({ app: 'other', version: 1, sessions: [] }), 'not an Epoch backup'],

@@ -786,8 +786,56 @@ a {
 
 /* Session list */
 
+.sessions {
+  display: flex;
+  flex-direction: column;
+}
+
 .sessions .panel-head {
+  align-items: center;
   margin-bottom: 12px;
+}
+
+/* Back through the last week, a day at a time. */
+.day-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -4px -6px -4px 0;
+}
+
+.day-step button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.day-step button:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.day-step button:disabled {
+  color: var(--faint);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.day-step span {
+  min-width: 84px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
 }
 
 .link {
@@ -857,6 +905,62 @@ a {
 
 .session-length {
   text-align: right;
+}
+
+/* Each session opens to be fixed. The rule sits on the row, so a hovered session can round its corners. */
+.session-item {
+  border-top: 1px solid var(--rule);
+}
+
+.session-item > .session {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.session {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+button.session:hover {
+  background: var(--raised);
+}
+
+button.session:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.session-tag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--raised-2);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+  vertical-align: 1px;
+}
+
+.sessions-more {
+  align-self: flex-start;
+  margin: 4px 0 0 -12px;
+}
+
+.sessions-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
 }
 
 .empty {
@@ -2496,6 +2600,55 @@ body.is-locked {
 
 .target-form .field-control {
   width: 100%;
+}
+
+/* Fixing or adding a session (SessionsPanel). */
+.session-form {
+  display: grid;
+  gap: 16px;
+}
+
+.session-form .field-control {
+  width: 100%;
+}
+
+.session-form .field-error {
+  margin: 0;
+}
+
+.dialog-sub {
+  margin: -8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dialog-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.session-delete,
+.session-delete:hover {
+  margin-left: -12px;
+  color: var(--negative);
+}
+
+.session-confirm {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--negative) 8%, var(--raised));
+  font-size: 13px;
+}
+
+.session-confirm p {
+  margin: 0;
+}
+
+.session-confirm .controls {
+  margin: 0;
 }
 
 .plan-rows {
