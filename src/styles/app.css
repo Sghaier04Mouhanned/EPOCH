@@ -1813,6 +1813,47 @@ body.is-locked {
   gap: 16px;
 }
 
+/* Exams coming up, above the plan: grey until a week out, then white. */
+.exams {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 14px;
+  display: grid;
+  gap: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.exam {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  font-size: 13px;
+}
+
+.exam-what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exam-when {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.exam.is-soon .exam-when {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.exam-sub {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--faint);
+}
+
 .plan-item {
   width: 100%;
   border: 1px solid transparent;
@@ -2368,7 +2409,7 @@ body.is-locked {
 
 .subject-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px 16px;
   padding: 10px 0;
@@ -2391,6 +2432,37 @@ body.is-locked {
 
 .subject-name-static {
   color: var(--muted);
+}
+
+/* An exam date sits between the name and Archive; on a phone it takes its own line. */
+.subject-exam {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subject-exam .field-control {
+  height: 32px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.subject-exam-left {
+  font-size: 12px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .subject-row > .subject-exam {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .subject-row > .btn.subject-exam {
+    margin-left: -12px;
+  }
 }
 
 /* The palette opens under its row, across the whole width. */
@@ -2803,6 +2875,16 @@ body.is-locked {
 /* Already in the plan: it can still be added again, for another topic. */
 .chip.is-planned {
   color: var(--muted);
+}
+
+.chip-exam {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.chip.is-soon .chip-exam {
+  color: var(--text);
 }
 
 .chip-new {

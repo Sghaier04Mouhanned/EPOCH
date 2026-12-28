@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BrowserApp } from '../app/browser';
 import { useStudy } from '../app/useStudy';
+import { daysUntil } from '../study/exams';
 import { dayKey } from '../study/plans';
 import {
   activeSubjects,
@@ -208,6 +209,7 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${nameId}-error` : undefined}
       />
+      <ExamDate subject={subject} onSave={props.onSave} />
       <button type="button" className="btn btn-text" onClick={() => void props.onSave({ ...subject, archived: true })}>
         Archive
       </button>
@@ -242,5 +244,79 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
         </div>
       )}
     </li>
+  );
+}
+
+/** One exam date per subject: a button to add it, then the date, the days left and a way to clear it. */
+function ExamDate(props: { subject: Subject; onSave: (s: Subject) => Promise<void> }) {
+  const { subject } = props;
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string>();
+  const now = Date.now();
+  const today = dayKey(now);
+  const id = `subject-${subject.id}-exam`;
+
+  const pick = (day: string) => {
+    if (!day) return; // part typed: wait for a whole date
+    if (day < today) return setError('Pick today or a later day.');
+    setError(undefined);
+    setAdding(false);
+    // Moving the date keeps when it was first set, so the time put toward the exam still counts.
+    if (day !== subject.exam?.day) void props.onSave({ ...subject, exam: { day, setAt: subject.exam?.setAt ?? now } });
+  };
+  const clear = () => {
+    const next = { ...subject };
+    delete next.exam;
+    setAdding(false);
+    setError(undefined);
+    void props.onSave(next);
+  };
+
+  if (!subject.exam && !adding) {
+    return (
+      <button type="button" className="btn btn-text subject-exam" onClick={() => setAdding(true)}>
+        Add exam date
+      </button>
+    );
+  }
+  const left = subject.exam ? daysUntil(subject.exam.day, now) : undefined;
+  return (
+    <>
+      <span className="subject-exam">
+        <label htmlFor={id} className="sr-only">
+          Exam date for {subject.name}
+        </label>
+        <input
+          // A new stored date resets the field to it.
+          key={subject.exam?.day}
+          id={id}
+          type="date"
+          className="field-control num"
+          min={today}
+          defaultValue={subject.exam?.day}
+          autoFocus={adding}
+          onChange={(e) => pick(e.target.value)}
+          onBlur={(e) => {
+            if (!subject.exam && !e.target.value) {
+              setAdding(false);
+              setError(undefined);
+            }
+          }}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+        {left !== undefined && left >= 0 && <span className="subject-exam-left num">{left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`}</span>}
+        <button type="button" className="plan-remove" aria-label={`Clear the exam date for ${subject.name}`} title="Clear" onClick={clear}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
+      </span>
+      {error && (
+        <p id={`${id}-error`} className="field-error subject-error">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

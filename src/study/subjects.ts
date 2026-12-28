@@ -13,6 +13,15 @@ export interface Subject {
   /** Hidden from pickers but kept, so old sessions still show their subject. */
   archived: boolean;
   createdAt: number;
+  /** An exam on this subject, if one is set (see exams.ts). */
+  exam?: Exam;
+}
+
+export interface Exam {
+  /** Local calendar day, YYYY-MM-DD. */
+  day: string;
+  /** When the date was first set: focus time toward the exam counts from that day. */
+  setAt: number;
 }
 
 /** Sixteen, so active subjects never need to share one (indexes 0-7 are the original palette). */
@@ -103,8 +112,13 @@ export function isSubject(x: unknown): x is Subject {
     (x.colour as number) >= 0 &&
     (x.colour as number) < SUBJECT_COLOURS &&
     typeof x.archived === 'boolean' &&
-    isFiniteNumber(x.createdAt)
+    isFiniteNumber(x.createdAt) &&
+    (x.exam === undefined || isExam(x.exam))
   );
+}
+
+function isExam(x: unknown): x is Exam {
+  return isRecord(x) && typeof x.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.day) && isFiniteNumber(x.setAt);
 }
 
 export function isStudyTarget(x: unknown): x is StudyTarget {

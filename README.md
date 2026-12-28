@@ -15,6 +15,8 @@ your history stays on your device. Installable as an app and works offline.
 - **Subjects and plans.** Name your subjects (Math, Physics) with free-text topics (Integrals),
   and plan each day: which subjects, which topics, how many epochs. You choose what to study next;
   each finished epoch is saved with the subject and topic you had picked.
+- **Exam dates.** Give a subject an exam date and the Timer counts down to the nearest two, with
+  the time you have put toward each; planning offers those subjects first.
 - **History you can fix.** Open any session from the last week to give it the right subject or
   topic, or delete it. Time studied away from the timer can be added as a session, marked Added.
 - **Stats.** Time per day, weekday and hour, streaks, time by subject and topic, and how your

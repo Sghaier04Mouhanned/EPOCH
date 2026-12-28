@@ -4,7 +4,8 @@
 //
 //   v1  settings, sessions
 //   v2  + subjects, plans; focus sessions may carry subjectId and topic,
-//       and `added: true` when added by hand (older readers drop the mark)
+//       and `added: true` when added by hand (older readers drop the mark);
+//       subjects may carry an exam { day, setAt }
 //
 // Files of either version import; exports are always the latest version.
 

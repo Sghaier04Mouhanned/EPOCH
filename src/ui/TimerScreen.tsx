@@ -6,6 +6,7 @@ import { useDaySessions, type DayHistory, type Loadable } from '../app/useDaySes
 import { useStudy } from '../app/useStudy';
 import type { TimerSnapshot } from '../app/timerStore';
 import { dailyTotals, startOfDay, streakDays, summarizeDay } from '../stats/day';
+import { focusSince, upcomingExams } from '../study/exams';
 import { dayKey, isItemDone, itemFor, nextOpenItem, planProgress, topicSuggestions } from '../study/plans';
 import type { Subject } from '../study/subjects';
 import { DayStrip, type LiveBlock } from './DayStrip';
@@ -61,6 +62,10 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   const remaining = leftEpochs
     ? `${plural(leftEpochs, 'epoch')} left · about ${formatDuration(epochsSpanMs(leftEpochs, state.completedInCycle, settings))}`
     : 'Plan done for today.';
+  // The two nearest exams, with the focus time put toward each since its date was set.
+  const exams = upcomingExams(subjects, now)
+    .slice(0, 2)
+    .map((e) => ({ ...e, focusedMs: focusSince(historyData?.recent ?? [], e.subject.id, e.since) }));
   const suggestions = (subjectId: string) => topicSuggestions(subjectId, historyData?.recent ?? [], studyData?.recentPlans ?? []);
   const previous = studyData?.recentPlans.at(-1);
   const yesterday = dayKey(new Date(new Date(now).setDate(new Date(now).getDate() - 1)).getTime());
@@ -226,6 +231,8 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           previous={previous}
           previousLabel={previousLabel}
           day={day}
+          exams={exams}
+          now={now}
         />
 
         <HistoryPanels

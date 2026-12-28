@@ -7,6 +7,7 @@ import { openPlanRepo, openSubjectRepo, type PlanRepo, type SubjectRepo } from '
 import { browserStorage, type KeyValueStorage } from '../storage/kv';
 import { openSessionRepo, type SessionRepo } from '../storage/sessions';
 import { SETTINGS_KEY } from '../storage/settings';
+import { pastExams } from '../study/exams';
 import { distinctColours } from '../study/subjects';
 import { createTimerStore, type TimerStore } from './timerStore';
 
@@ -79,30 +80,37 @@ export function connectBrowser(app: BrowserApp): () => void {
   };
 
   // No two active subjects share a colour: fix any that do, from before the
-  // palette grew or from an imported backup. Every tab reaches the same answer.
-  let recolouring = false;
-  const keepColoursDistinct = async () => {
-    if (recolouring) return;
-    recolouring = true;
+  // palette grew or from an imported backup. And an exam date clears itself
+  // once its day has passed. Every tab reaches the same answer.
+  let tidying = false;
+  const tidySubjects = async () => {
+    if (tidying) return;
+    tidying = true;
     try {
+      const cleared = pastExams(await app.subjects.all(), Date.now());
+      if (cleared.length) await app.subjects.putMany(cleared);
       const changed = distinctColours(await app.subjects.all());
-      if (changed.length) {
-        await app.subjects.putMany(changed);
-        app.historyChanged();
-      }
+      if (changed.length) await app.subjects.putMany(changed);
+      if (cleared.length || changed.length) app.historyChanged();
     } catch {
-      // Storage unavailable: colours stay as they are, and the next change tries again.
+      // Storage unavailable: subjects stay as they are, and the next change tries again.
     } finally {
-      recolouring = false;
+      tidying = false;
     }
   };
-  void keepColoursDistinct();
-  const offColours = app.watchHistory(() => void keepColoursDistinct());
+  void tidySubjects();
+  const offTidy = app.watchHistory(() => void tidySubjects());
+  // A day passing (the tab left open overnight, or woken in the morning) can end an exam too.
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') void tidySubjects();
+  };
+  document.addEventListener('visibilitychange', onVisible);
 
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('storage', onStorage);
   return () => {
-    offColours();
+    offTidy();
+    document.removeEventListener('visibilitychange', onVisible);
     offAlerts();
     window.clearInterval(interval);
     document.removeEventListener('visibilitychange', onVisibility);

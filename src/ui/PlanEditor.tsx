@@ -10,6 +10,7 @@ import type { SessionRecord, Settings } from '../engine/pomodoro';
 import { epochsSpanMs } from '../engine/schedule';
 import type { BrowserApp } from '../app/browser';
 import { MAX_EPOCHS, MAX_ITEMS, planProgress, type DayPlan } from '../study/plans';
+import { byNearestExam, daysUntil, SOON_DAYS } from '../study/exams';
 import { activeSubjects, cleanName, cleanTopic, MAX_NAME, MAX_TOPIC, nameTaken, newId, newSubject, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
 import { formatDuration, formatTime, plural } from './format';
@@ -294,19 +295,26 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
       {/* One tap adds a subject; one already planned can be added again for another topic. */}
       {rows.length < MAX_ITEMS && !naming && (
         <div className="plan-add" role="group" aria-label="Add to the plan">
-          {choices.map((s) => {
+          {/* Subjects with the nearest exams come first; the choice is still yours. */}
+          {byNearestExam(choices, props.now).map((s) => {
             const planned = rows.some((r) => r.subjectId === s.id);
+            const left = s.exam ? daysUntil(s.exam.day, props.now) : -1;
             return (
               <button
                 key={s.id}
                 type="button"
-                className={`chip${planned ? ' is-planned' : ''}`}
+                className={`chip${planned ? ' is-planned' : ''}${left >= 0 && left <= SOON_DAYS ? ' is-soon' : ''}`}
                 style={subjectStyle(s)}
                 onClick={() => addRow(s.id)}
-                aria-label={planned ? `Add ${s.name} again, for another topic` : `Add ${s.name}`}
+                aria-label={`${planned ? `Add ${s.name} again, for another topic` : `Add ${s.name}`}${left >= 0 ? `, exam in ${plural(left, 'day')}` : ''}`}
               >
                 <i className="dot dot-subject" aria-hidden="true" />
                 {s.name}
+                {left >= 0 && (
+                  <small className="chip-exam num" aria-hidden="true">
+                    {left === 0 ? 'exam today' : `exam in ${left} d`}
+                  </small>
+                )}
               </button>
             );
           })}
