@@ -75,3 +75,43 @@ const fieldTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2
 
 /** "HH:MM" (24-hour) for a time field. */
 export const timeValue = (t: number): string => fieldTime.format(t);
+
+const STEP = 5 * MINUTE;
+
+/**
+ * Where a new session of this length is offered to start, on five minutes and
+ * clear of what is there. Today it is the latest free stretch before now; on
+ * an earlier day, right after the last session, or 9:00 on an empty one.
+ */
+export function freeStart(input: {
+  /** Any moment in the day. */
+  day: number;
+  minutes: number;
+  now: number;
+  sessions: StoredSession[];
+  live?: { startedAt: number };
+}): string {
+  const dayStart = startOfDay(input.day);
+  const dayEnd = addDays(dayStart, 1);
+  const length = input.minutes * MINUTE;
+  const onStep = (t: number) => dayStart + Math.floor((t - dayStart) / STEP) * STEP;
+  const nine = new Date(dayStart).setHours(9, 0, 0, 0);
+
+  let end: number;
+  if (input.now < dayEnd) {
+    end = Math.min(input.now, input.live?.startedAt ?? input.now);
+  } else {
+    const ends = input.sessions.filter((s) => s.startedAt >= dayStart && s.startedAt < dayEnd).map((s) => s.endedAt);
+    end = ends.length ? Math.min(dayEnd, onStep(Math.max(...ends) + STEP - 1) + length) : nine + length;
+  }
+  // Step back over whatever is in the way until the length fits.
+  for (;;) {
+    const start = onStep(end - length);
+    if (start < dayStart) break;
+    const clash = input.sessions.find((s) => s.startedAt < start + length && start < s.endedAt);
+    if (!clash) return timeValue(start);
+    end = clash.startedAt;
+  }
+  // The day is full: any time will do, and saving says what it overlaps.
+  return timeValue(input.now < dayEnd ? Math.max(dayStart, onStep(input.now - length)) : nine);
+}

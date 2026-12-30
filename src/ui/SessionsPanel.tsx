@@ -3,14 +3,14 @@
 // from the timer can be added as a session. A phase still counting is never
 // touched; it isn't a session until it ends.
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Phase, StudyTarget } from '../engine/pomodoro';
 import type { BrowserApp } from '../app/browser';
 import type { DayHistory, Loadable } from '../app/useDaySessions';
 import type { TimerSnapshot } from '../app/timerStore';
 import { addDays, startOfDay } from '../stats/day';
 import type { StoredSession } from '../storage/sessions';
-import { addedSession, MAX_ADDED_MINUTES, retarget, timeValue, type AddedCheck } from '../study/sessionEdits';
+import { addedSession, freeStart, MAX_ADDED_MINUTES, retarget, timeValue, type AddedCheck } from '../study/sessionEdits';
 import { activeSubjects, MAX_TOPIC, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
 import { PHASE_LABEL, formatDuration, formatTime } from './format';
@@ -50,9 +50,11 @@ export function SessionsPanel(props: {
   const [open, setOpen] = useState(false);
   // Keys the form, so each opening starts from the session as it is now.
   const [opened, setOpened] = useState(0);
-  // A session just finished or stopped opens in at the top; the rest slide down.
+  /** The session just saved, to bring into view once the list has it. */
+  const [reveal, setReveal] = useState<string>();
+  // A session just finished or stopped opens in at the top; the rest slide down. Another day is just shown.
   const list = useRef<HTMLUListElement>(null);
-  useFlip(list);
+  useFlip(list, back);
 
   const data = history.status === 'ready' ? history.data : history.status === 'error' ? history.lastGood : undefined;
   const dayStart = addDays(startOfDay(now), -back);
@@ -63,6 +65,15 @@ export function SessionsPanel(props: {
   const focusedMs = newestFirst.reduce((sum, s) => sum + (s.phase === 'focus' ? s.actualMs : 0), 0);
   const c = state.countdown;
   const live: Live | undefined = c.status === 'idle' ? undefined : { phase: state.phase, startedAt: c.startedAt };
+
+  // A session added further down than the list shows would seem not to have been added: open the list to it.
+  const revealAt = reveal === undefined ? -1 : newestFirst.findIndex((s) => s.id === reveal);
+  useEffect(() => {
+    if (revealAt < 0) return;
+    if (revealAt >= LIST_LIMIT && !showAll) return setShowAll(true);
+    list.current?.children[revealAt]?.scrollIntoView({ block: 'nearest' });
+    setReveal(undefined);
+  }, [revealAt, showAll]);
 
   const step = (by: number) => {
     setBack((b) => Math.min(DAYS_BACK, Math.max(0, b + by)));
@@ -91,11 +102,11 @@ export function SessionsPanel(props: {
           Sessions
         </h2>
         <div className="day-step">
-          <button type="button" aria-label="Earlier day" disabled={back >= DAYS_BACK} onClick={() => step(1)}>
+          <button type="button" aria-label="Earlier day" aria-disabled={back >= DAYS_BACK} onClick={() => step(1)}>
             <Chevron left />
           </button>
           <span aria-live="polite">{dayName(dayStart, now)}</span>
-          <button type="button" aria-label="Later day" disabled={back === 0} onClick={() => step(-1)}>
+          <button type="button" aria-label="Later day" aria-disabled={back === 0} onClick={() => step(-1)}>
             <Chevron />
           </button>
         </div>
@@ -118,7 +129,7 @@ export function SessionsPanel(props: {
             : 'No sessions on this day. Add one if you studied away from Epoch.'}
         </p>
       ) : (
-        <ul ref={list} className="session-list">
+        <ul ref={list} className={`session-list${showAll ? ' is-all' : ''}`}>
           {shown.map((s) => {
             const subject = s.subjectId ? byId.get(s.subjectId) : undefined;
             return (
@@ -187,6 +198,7 @@ export function SessionsPanel(props: {
             onSave={async (old, next) => {
               if (old) await app.sessions.replace(old.id, next);
               else await app.sessions.put(next);
+              setReveal(next.id);
               app.historyChanged();
             }}
             onDelete={async (s) => {
@@ -255,17 +267,15 @@ function SessionForm(props: {
   // Recorded sessions keep the times the timer measured; added ones can move.
   const movable = !session || session.added === true;
   const day = session ? session.startedAt : editing.kind === 'add' ? editing.day : now;
-  const isToday = startOfDay(day) === startOfDay(now);
-  const defaultStart = isToday
-    ? timeValue(Math.max(startOfDay(now), Math.floor((now - props.defaultMinutes * MINUTE) / (5 * MINUTE)) * 5 * MINUTE))
-    : '09:00';
 
   // A new session starts on what is being studied, or the first subject.
-  const [subjectId, setSubjectId] = useState(
-    session ? (session.subjectId ?? '') : (props.defaultTarget?.subjectId ?? activeSubjects(props.subjects)[0]?.id ?? ''),
+  const firstSubject = session ? (session.subjectId ?? '') : (props.defaultTarget?.subjectId ?? activeSubjects(props.subjects)[0]?.id ?? '');
+  const firstTopic = session ? (session.topic ?? '') : (props.defaultTarget?.topic ?? '');
+  const [subjectId, setSubjectId] = useState(firstSubject);
+  const [topic, setTopic] = useState(firstTopic);
+  const [start, setStart] = useState(() =>
+    session ? timeValue(session.startedAt) : freeStart({ day, minutes: props.defaultMinutes, now, sessions: props.sessions, live: props.live }),
   );
-  const [topic, setTopic] = useState(session ? (session.topic ?? '') : (props.defaultTarget?.topic ?? ''));
-  const [start, setStart] = useState(session ? timeValue(session.startedAt) : defaultStart);
   const [minutes, setMinutes] = useState(String(session ? Math.round(session.actualMs / MINUTE) : props.defaultMinutes));
   const [error, setError] = useState<string>();
   const [confirming, setConfirming] = useState(false);
@@ -276,6 +286,12 @@ function SessionForm(props: {
   const current = session?.subjectId ? byId.get(session.subjectId) : undefined;
   const options = activeSubjects(props.subjects);
   if (current?.archived) options.push(current);
+
+  // The topic it came with belongs to its subject: it goes with it and comes back with it. A typed one stays.
+  const pickSubject = (id: string) => {
+    setSubjectId(id);
+    setTopic((t) => (id === firstSubject ? t || firstTopic : t === firstTopic ? '' : t));
+  };
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -308,7 +324,7 @@ function SessionForm(props: {
 
   const when = session
     ? `${dayName(session.startedAt, now)} · ${formatTime(session.startedAt)}–${formatTime(session.endedAt)} · ${formatDuration(session.actualMs)}`
-    : `On ${isToday ? 'today' : dayName(day, now)}`;
+    : dayName(day, now);
 
   return (
     <form
@@ -327,7 +343,7 @@ function SessionForm(props: {
         <>
           <div className="field">
             <label htmlFor={`${ids}-subject`}>Subject</label>
-            <select id={`${ids}-subject`} className="field-control" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
+            <select id={`${ids}-subject`} className="field-control" value={subjectId} onChange={(e) => pickSubject(e.target.value)}>
               <option value="">No subject</option>
               {options.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -407,7 +423,7 @@ function SessionForm(props: {
           </p>
           <div className="controls">
             <button type="button" className="btn btn-danger btn-small" autoFocus disabled={busy} onClick={() => void run(() => props.onDelete(session))}>
-              Delete session
+              {isBreak ? 'Delete break' : 'Delete session'}
             </button>
             <button type="button" className="btn btn-text btn-small" onClick={() => setConfirming(false)}>
               Keep it
@@ -416,25 +432,28 @@ function SessionForm(props: {
         </div>
       )}
 
-      <footer className="dialog-footer">
-        {session && !confirming ? (
-          <button type="button" className="btn btn-text session-delete" onClick={() => setConfirming(true)}>
-            Delete
-          </button>
-        ) : (
-          <span />
-        )}
-        <div className="controls">
-          <button type="button" className="btn btn-text" onClick={props.onClose}>
-            {isBreak ? 'Close' : 'Cancel'}
-          </button>
-          {!isBreak && (
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {session ? 'Save' : 'Add session'}
+      {/* One question at a time: while deleting is asked about, its own buttons are the only ones. */}
+      {!confirming && (
+        <footer className="dialog-footer">
+          {session ? (
+            <button type="button" className="btn btn-text session-delete" onClick={() => setConfirming(true)}>
+              Delete
             </button>
+          ) : (
+            <span />
           )}
-        </div>
-      </footer>
+          <div className="controls">
+            <button type="button" className="btn btn-text" onClick={props.onClose}>
+              {isBreak ? 'Close' : 'Cancel'}
+            </button>
+            {!isBreak && (
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {session ? 'Save' : 'Add session'}
+              </button>
+            )}
+          </div>
+        </footer>
+      )}
     </form>
   );
 }

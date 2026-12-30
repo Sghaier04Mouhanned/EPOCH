@@ -247,28 +247,52 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
   );
 }
 
+/** Far enough for any exam, and it stops the year field at four digits. */
+const LAST_DAY = '2099-12-31';
+
 /** One exam date per subject: a button to add it, then the date, the days left and a way to clear it. */
 function ExamDate(props: { subject: Subject; onSave: (s: Subject) => Promise<void> }) {
   const { subject } = props;
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string>();
+  const field = useRef<HTMLInputElement>(null);
   const now = Date.now();
   const today = dayKey(now);
   const id = `subject-${subject.id}-exam`;
+  const stored = subject.exam?.day ?? '';
+  const [draft, setDraft] = useState(stored);
 
-  const pick = (day: string) => {
-    if (!day) return; // part typed: wait for a whole date
-    if (day < today) return setError('Pick today or a later day.');
+  // A date changed elsewhere (another tab, a passed exam) shows here, but never under someone typing.
+  useEffect(() => {
+    if (document.activeElement !== field.current) setDraft(stored);
+  }, [stored]);
+
+  // Typing goes a part at a time, through dates like the year 0002: those are neither saved nor
+  // complained about until the field is left.
+  const type = (day: string) => {
+    setDraft(day);
     setError(undefined);
-    setAdding(false);
+    if (day < today || day > LAST_DAY || day === stored) return;
     // Moving the date keeps when it was first set, so the time put toward the exam still counts.
-    if (day !== subject.exam?.day) void props.onSave({ ...subject, exam: { day, setAt: subject.exam?.setAt ?? now } });
+    void props.onSave({ ...subject, exam: { day, setAt: subject.exam?.setAt ?? now } });
+  };
+  const leave = () => {
+    // Another window took the focus: the field still has it here.
+    if (document.activeElement === field.current) return;
+    if (!draft) {
+      setAdding(false);
+      setDraft(stored);
+    } else if (draft < today) setError('Pick today or a later day.');
+    else if (draft > LAST_DAY) setError('Pick an earlier year.');
+    else setAdding(false);
   };
   const clear = () => {
+    setAdding(false);
+    setDraft('');
+    setError(undefined);
+    if (!subject.exam) return;
     const next = { ...subject };
     delete next.exam;
-    setAdding(false);
-    setError(undefined);
     void props.onSave(next);
   };
 
@@ -287,21 +311,16 @@ function ExamDate(props: { subject: Subject; onSave: (s: Subject) => Promise<voi
           Exam date for {subject.name}
         </label>
         <input
-          // A new stored date resets the field to it.
-          key={subject.exam?.day}
+          ref={field}
           id={id}
           type="date"
           className="field-control num"
           min={today}
-          defaultValue={subject.exam?.day}
+          max={LAST_DAY}
+          value={draft}
           autoFocus={adding}
-          onChange={(e) => pick(e.target.value)}
-          onBlur={(e) => {
-            if (!subject.exam && !e.target.value) {
-              setAdding(false);
-              setError(undefined);
-            }
-          }}
+          onChange={(e) => type(e.target.value)}
+          onBlur={leave}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
         />

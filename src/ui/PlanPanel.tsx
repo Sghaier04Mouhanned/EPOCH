@@ -16,7 +16,7 @@ import { formatDuration, plural } from './format';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
 
-const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
 const sameItem = (target: StudyTarget | undefined, subjectId: string, topic: string | undefined) =>
   target?.subjectId === subjectId && topicKey(target.topic) === topicKey(topic);
@@ -92,21 +92,15 @@ export function PlanPanel(props: {
       {!props.loading && props.exams.length > 0 && (
         <ul className="exams" aria-label="Exams coming up">
           {props.exams.map((e) => {
-            const name = e.subject.name;
-            const since = e.since === startOfDay(props.now) ? 'today' : shortDay.format(e.since);
+            const since = e.since === startOfDay(props.now) ? 'today' : `since ${monthDay.format(e.since)}`;
             return (
               <li key={e.subject.id} className={`exam${e.daysLeft <= SOON_DAYS ? ' is-soon' : ''}`} style={subjectStyle(e.subject)}>
                 <i className="dot dot-subject" aria-hidden="true" />
-                <span className="exam-what">
-                  {name} exam · {shortDay.format(new Date(`${e.day}T12:00:00`))}
-                </span>
+                <span className="exam-what">{e.subject.name} exam</span>
                 <span className="exam-when num">{e.daysLeft === 0 ? 'Today' : e.daysLeft === 1 ? 'Tomorrow' : `in ${e.daysLeft} days`}</span>
                 <span className="exam-sub num">
-                  {e.focusedMs > 0
-                    ? `${formatDuration(e.focusedMs)} on ${name} since ${since}`
-                    : since === 'today'
-                      ? 'Set today, nothing studied toward it yet'
-                      : `Nothing on ${name} since ${since}`}
+                  {monthDay.format(new Date(`${e.day}T12:00:00`))} ·{' '}
+                  {e.focusedMs > 0 ? `${formatDuration(e.focusedMs)} studied ${since}` : 'nothing studied yet'}
                 </span>
               </li>
             );

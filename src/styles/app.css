@@ -314,7 +314,7 @@ a {
 }
 
 .digits {
-  margin: 0 0 0 -0.04em; /* optical: pull the first digit's side bearing onto the edge */
+  margin: auto 0 auto -0.04em; /* centred in the height the plan beside it gives; optical: pull the first digit's side bearing onto the edge */
   font-size: clamp(88px, 13.5vw, 192px);
   line-height: 1;
   font-weight: 500;
@@ -380,7 +380,6 @@ a {
 }
 
 .progress {
-  margin-top: auto;
   padding-top: 28px;
 }
 
@@ -820,12 +819,12 @@ a {
     color 120ms ease;
 }
 
-.day-step button:hover:not(:disabled) {
+.day-step button:hover:not([aria-disabled='true']) {
   background: var(--raised);
   color: var(--text);
 }
 
-.day-step button:disabled {
+.day-step button[aria-disabled='true'] {
   color: var(--faint);
   opacity: 0.5;
   cursor: default;
@@ -851,6 +850,18 @@ a {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* The whole day scrolls in place, so the panels beside it keep their height. */
+@media (min-width: 901px) {
+  .session-list.is-all {
+    max-height: 346px;
+    margin: 0 -8px;
+    padding: 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }
 
 .session {
@@ -887,6 +898,7 @@ a {
 }
 
 .session-time {
+  padding-left: 18px; /* under the name, past the dot */
   color: var(--muted);
 }
 
@@ -1827,7 +1839,8 @@ body.is-locked {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 10px;
+  column-gap: 12px;
+  padding: 0 17px; /* in line with the plan rows below */
   font-size: 13px;
 }
 
@@ -2409,7 +2422,7 @@ body.is-locked {
 
 .subject-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) 256px auto; /* a set width for the exam date, so the rows line up */
   align-items: center;
   gap: 8px 16px;
   padding: 10px 0;
@@ -2426,6 +2439,7 @@ body.is-locked {
 }
 
 .subject-error {
+  order: 1; /* under the whole row, so Archive stays on it */
   grid-column: 2 / -1;
   margin: 0;
 }
@@ -2447,13 +2461,24 @@ body.is-locked {
   font-size: 13px;
 }
 
+/* Its words start where a date's do. */
+.btn.subject-exam {
+  justify-self: start;
+  margin-left: -8px;
+}
+
 .subject-exam-left {
+  min-width: 68px;
   font-size: 12px;
   color: var(--faint);
   white-space: nowrap;
 }
 
 @media (max-width: 640px) {
+  .subject-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
   .subject-row > .subject-exam {
     grid-column: 2 / -1;
     grid-row: 2;
@@ -2461,12 +2486,14 @@ body.is-locked {
   }
 
   .subject-row > .btn.subject-exam {
-    margin-left: -12px;
+    height: 32px;
+    margin-left: -8px;
   }
 }
 
 /* The palette opens under its row, across the whole width. */
 .swatches {
+  order: 2;
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
@@ -3026,6 +3053,26 @@ body.is-locked {
 
   .btn-secondary {
     flex: 1 1 auto;
+  }
+
+  /* A dialog's buttons share one line. */
+  .dialog-footer .controls {
+    flex: 1;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+
+  .dialog-footer .btn-primary {
+    flex: 0 1 auto;
+  }
+
+  .dialog-footer > span:empty {
+    display: none;
+  }
+
+  .sessions-foot .btn {
+    flex: none;
+    height: 36px;
   }
 
   .hint {

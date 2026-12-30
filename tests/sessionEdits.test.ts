@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
 import { toStored } from '../src/storage/sessions';
-import { addedSession, retarget, timeValue } from '../src/study/sessionEdits';
+import { addedSession, freeStart, retarget, timeValue } from '../src/study/sessionEdits';
 
 const MIN = 60_000;
 const at = (h: number, m = 0) => new Date(2026, 11, 28, h, m).getTime();
@@ -73,6 +73,40 @@ describe('another subject for a session', () => {
   it('never gives a break a subject', () => {
     const rest = toStored({ phase: 'shortBreak', startedAt: at(9), endedAt: at(9, 5), plannedMs: 5 * MIN, actualMs: 5 * MIN, completed: true });
     expect(retarget(rest, { subjectId: 'math' })).toEqual(rest);
+  });
+});
+
+describe('the start offered for a new session', () => {
+  const offered = (change: Partial<Parameters<typeof freeStart>[0]> = {}) => freeStart({ day: NOW, minutes: 25, now: NOW, sessions: [], ...change });
+  const earlier = at(9) - 86_400_000;
+
+  it('is the latest free stretch before now', () => {
+    expect(offered()).toBe('10:40');
+    // Neither the time since 10:50 nor the gap from 10:23 to 10:30 holds 25 minutes.
+    expect(offered({ sessions: [session(at(9, 58), 25), session(at(10, 30), 20)] })).toBe('09:30');
+  });
+
+  it('stays clear of a phase on the timer now', () => {
+    expect(offered({ live: { startedAt: at(10, 52) } })).toBe('10:25');
+  });
+
+  it('follows the last session on an earlier day, or is 9:00 on an empty one', () => {
+    expect(offered({ day: earlier })).toBe('09:00');
+    expect(offered({ day: earlier, sessions: [session(earlier, 25), session(earlier + 6 * 60 * MIN, 27)] })).toBe('15:30');
+    // Too late in the evening to follow it: before it instead.
+    expect(offered({ day: earlier, sessions: [session(earlier + (14 * 60 + 30) * MIN, 25)] })).toBe('23:05');
+  });
+
+  it('can be saved as offered', () => {
+    const sessions = Array.from({ length: 8 }, (_, i) => session(at(6, 3) + i * 37 * MIN, 31));
+    for (const minutes of [5, 25, 50, 90]) {
+      const start = offered({ minutes, sessions });
+      expect(addedSession({ ...base, start, minutes, sessions }).ok).toBe(true);
+    }
+  });
+
+  it('gives a time even when the day is full', () => {
+    expect(offered({ sessions: [session(at(0), 11 * 60 + 5)] })).toBe('10:40');
   });
 });
 
