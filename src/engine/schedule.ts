@@ -65,3 +65,31 @@ export function epochsSpanMs(epochs: number, completedInCycle: number, settings:
   }
   return total;
 }
+
+export interface CyclePhase {
+  phase: Phase;
+  durationMs: number;
+  /** A skipped focus stays 'skipped': passed, but not done. */
+  status: 'done' | 'skipped' | 'current' | 'ahead';
+}
+
+/** The whole cycle around the current phase: every focus session with the break after it, the long one last. */
+export function cyclePhases(state: PomodoroState, settings: Settings): CyclePhase[] {
+  const sessions = Math.max(1, settings.longBreakEvery);
+  const done = state.completedInCycle;
+  const last = sessions * 2 - 1;
+  // Focus sits on the even places, breaks on the odd ones. A break follows the last finished
+  // session, or the first place when that one was skipped.
+  const current =
+    state.phase === 'focus'
+      ? Math.min(done * 2, last - 1)
+      : state.phase === 'longBreak'
+        ? last
+        : Math.min(Math.max(1, done * 2 - 1), last);
+  return Array.from({ length: last + 1 }, (_, i) => {
+    const phase: Phase = i % 2 === 0 ? 'focus' : i === last ? 'longBreak' : 'shortBreak';
+    if (i === current) return { phase: state.phase, durationMs: state.countdown.durationMs, status: 'current' };
+    const status = i > current ? 'ahead' : phase === 'focus' && i / 2 >= done ? 'skipped' : 'done';
+    return { phase, durationMs: phaseDurationMs(phase, settings), status };
+  });
+}

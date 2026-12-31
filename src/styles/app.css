@@ -398,32 +398,58 @@ a {
     background-color 400ms ease;
 }
 
-/* A new phase: drain back quickly instead of sweeping for a second, while the colour changes. */
-.fill.is-handing-off {
-  transition:
-    clip-path 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 400ms ease;
+/* The countdown's bar is the whole cycle: every phase to scale, the current one taller (CycleBar.tsx). */
+.cyclebar {
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 0.5vw, 5px);
+  height: 18px;
 }
 
-/*
- * A finished focus session: a light passes over the full bar, and only then
- * does the bar drain into the break (the delay holds it full meanwhile).
- */
-.fill.is-finishing {
-  position: relative;
+.cyclebar-seg {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--raised);
   overflow: hidden;
-  transition:
-    clip-path 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 700ms,
-    background-color 400ms ease 700ms;
+  transition: height 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.fill.is-finishing::after {
+.cyclebar-seg.is-current {
+  height: 18px;
+  background: var(--raised-2);
+}
+
+.cyclebar-seg i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+
+.cyclebar-seg.is-break i {
+  background: var(--faint);
+}
+
+/* A new cycle empties the finished one quickly. */
+.cyclebar-seg.is-ahead i {
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* A finished focus session: a light passes over its part of the bar. */
+.cyclebar-seg.is-finishing {
+  position: relative;
+}
+
+.cyclebar-seg.is-finishing::after {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent); /* taste-skill-ignore: a passing light, not a fill */
   transform: translateX(-100%);
-  animation: glint 600ms ease-out 200ms backwards;
+  animation: glint 600ms ease-out 300ms backwards;
 }
 
 @keyframes glint {
@@ -434,10 +460,6 @@ a {
 
 .fill-focus {
   background: var(--accent);
-}
-
-.fill-break {
-  background: var(--faint);
 }
 
 .ends {
@@ -3286,8 +3308,8 @@ body.is-locked {
   .focus-level,
   .focus-dial line,
   .ruler-strip,
-  .fill.is-handing-off,
-  .fill.is-finishing,
+  .cyclebar-seg,
+  .cyclebar-seg i,
   .upnext .row-card,
   .plan-item.just-done,
   .colour-toggle::before,
@@ -3320,7 +3342,7 @@ body.is-locked {
   .draws-in .subject-bar-track span,
   .draws-in .plan-bar-track span,
   .draws-in .completion .fill,
-  .fill.is-finishing::after,
+  .cyclebar-seg.is-finishing::after,
   .is-running .slot-colon .slot-char,
   .digits.is-paused .digits-slots,
   .title-row .enters,

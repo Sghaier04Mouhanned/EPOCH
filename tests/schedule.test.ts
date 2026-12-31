@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, initialState, reduce, type PomodoroState } from '../src/engine/pomodoro';
-import { epochsSpanMs, upcoming } from '../src/engine/schedule';
+import { cyclePhases, epochsSpanMs, upcoming } from '../src/engine/schedule';
 
 const T0 = 1_700_000_000_000;
 const MIN = 60_000;
@@ -54,5 +54,40 @@ describe('epochsSpanMs', () => {
     // 2 epochs with 3 already done: the 4th is followed by a long break.
     expect(epochsSpanMs(2, 3, S)).toBe((25 + 15 + 25) * MIN);
     expect(epochsSpanMs(0, 0, S)).toBe(0);
+  });
+});
+
+describe('the whole cycle', () => {
+  const finish = (state: PomodoroState) => {
+    const running = reduce(state, { type: 'start', now: T0 }, S).state;
+    return reduce(running, { type: 'tick', now: T0 + running.countdown.durationMs }, S).state;
+  };
+  const statuses = (state: PomodoroState) => cyclePhases(state, S).map((p) => p.status);
+
+  it('lays out four sessions with their breaks, the long one last', () => {
+    expect(cyclePhases(initialState(S), S).map((p) => [p.phase, p.durationMs / MIN])).toEqual([
+      ['focus', 25], ['shortBreak', 5], ['focus', 25], ['shortBreak', 5], ['focus', 25], ['shortBreak', 5], ['focus', 25], ['longBreak', 15],
+    ]);
+  });
+
+  it('moves one place along as each phase finishes, and starts over after the long break', () => {
+    let state = initialState(S);
+    for (let place = 0; place < 8; place++) {
+      expect(statuses(state)).toEqual(Array.from({ length: 8 }, (_, i) => (i < place ? 'done' : i === place ? 'current' : 'ahead')));
+      state = finish(state);
+    }
+    expect(statuses(state)[0]).toBe('current');
+  });
+
+  it('does not count a skipped session as done', () => {
+    const skipped = reduce(initialState(S), { type: 'skip', now: T0 }, S).state;
+    expect(statuses(skipped).slice(0, 3)).toEqual(['skipped', 'current', 'ahead']);
+  });
+
+  it('holds together when the cycle is made shorter part way through', () => {
+    const state: PomodoroState = { ...initialState(S), completedInCycle: 5 };
+    for (const longBreakEvery of [1, 2, 4]) {
+      expect(cyclePhases(state, { ...S, longBreakEvery }).filter((p) => p.status === 'current')).toHaveLength(1);
+    }
   });
 });

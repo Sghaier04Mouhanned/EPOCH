@@ -9,6 +9,7 @@ import { dailyTotals, startOfDay, streakDays, summarizeDay } from '../stats/day'
 import { focusSince, upcomingExams } from '../study/exams';
 import { dayKey, isItemDone, itemFor, nextOpenItem, planProgress, topicSuggestions } from '../study/plans';
 import type { Subject } from '../study/subjects';
+import { CycleBar } from './CycleBar';
 import { DayStrip, type LiveBlock } from './DayStrip';
 import { PHASE_LABEL, formatCountdown, formatDay, formatDuration, formatTime, plural } from './format';
 import { DayColumns } from './DayColumns';
@@ -23,9 +24,7 @@ import { useFlip } from './useFlip';
 import { useLabelMorph } from './useLabelMorph';
 import { usePresence } from './usePresence';
 
-/** How long the bar keeps its quick drain after a phase change (a little over the 520 ms transition). */
-const HANDOFF_MS = 700;
-/** The glint and the held-back drain after a finished focus session (see .fill.is-finishing). */
+/** The passing light over a finished focus session's part of the bar (see .cyclebar-seg.is-finishing). */
 const FINISH_MS = 1400;
 /** The suggestion button's fade out once taken (see .studying-next.is-leaving). */
 const SUGGESTION_EXIT_MS = 160;
@@ -40,10 +39,9 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   const left = remainingMs(c, now);
   const progress = c.status === 'idle' ? 0 : elapsedMs(c, now) / c.durationMs;
   const isFocus = state.phase === 'focus';
-  // A new phase: the heading rises in, and the bar drains back quickly while it changes colour.
+  // A new phase: the heading rises in.
   const phaseChange = useChange(state.phase, now);
-  const handingOff = now - phaseChange.at < HANDOFF_MS;
-  // A focus session ran to its end (skipping one doesn't count it): a light passes over the full bar first.
+  // A focus session ran to its end (skipping one doesn't count it): a light passes over its part of the bar.
   const cycleChange = useChange(state.completedInCycle, now);
   const finishing = cycleChange.value > (cycleChange.previous ?? Infinity) && now - cycleChange.at < FINISH_MS;
 
@@ -181,19 +179,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </p>
 
           <div className="progress">
-            <div
-              className="track"
-              role="progressbar"
-              aria-label={`${PHASE_LABEL[state.phase]} progress`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progress * 100)}
-            >
-              <div
-                className={`fill ${isFocus ? 'fill-focus' : 'fill-break'}${handingOff ? ' is-handing-off' : ''}${finishing ? ' is-finishing' : ''}`}
-                style={{ clipPath: `inset(0 ${100 - progress * 100}% 0 0 round 999px)` }}
-              />
-            </div>
+            <CycleBar state={state} settings={settings} progress={progress} finishing={finishing} />
             <div className="ends num">
               <span>{c.status === 'idle' ? 'Not started' : `Started ${formatTime(c.startedAt)}`}</span>
               <span>{c.status === 'idle' ? formatDuration(c.durationMs) : `Ends ${formatTime(phases[0]!.endsAt)}`}</span>
