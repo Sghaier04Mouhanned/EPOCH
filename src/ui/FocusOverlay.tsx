@@ -9,6 +9,7 @@ import { elapsedMs, remainingMs } from '../engine/countdown';
 import type { PomodoroState } from '../engine/pomodoro';
 import type { TimerStore } from '../app/timerStore';
 import { Digits } from './Digits';
+import { FocusDial } from './FocusFace';
 import { formatCountdown } from './format';
 import { focusViewStore } from './prefs';
 
@@ -93,12 +94,16 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
       role="dialog"
       aria-modal="true"
       aria-label="Focus session"
+      data-view={view}
     >
       {/* The whole window as a progress bar: full at the start, down to the floor at the end. */}
       {view === 'level' && <span className="focus-level" style={{ transform: `translateY(${progress * 100}%)` }} aria-hidden="true" />}
-      <p ref={digits} className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
-        <Digits value={time} />
-      </p>
+      <div className="focus-face">
+        {view === 'dial' && <FocusDial progress={progress} />}
+        <p ref={digits} className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
+          <Digits value={time} />
+        </p>
+      </div>
       <button ref={pause} type="button" className="btn btn-primary focus-pause" onClick={store.pause} aria-keyshortcuts="Space">
         Pause
       </button>

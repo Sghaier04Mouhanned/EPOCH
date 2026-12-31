@@ -48,5 +48,5 @@ export function createPref<T extends string>(key: string, choices: readonly [T, 
 }
 
 /** What the full-screen view shows beside the time while a focus session runs. */
-export const focusViewStore = createPref('epoch.focusView.v1', ['level', 'plain']);
+export const focusViewStore = createPref('epoch.focusView.v1', ['level', 'dial', 'plain']);
 export type FocusView = ReturnType<typeof focusViewStore.get>;

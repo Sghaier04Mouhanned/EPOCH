@@ -1712,6 +1712,51 @@ body.is-locked {
   transition: transform 1s linear;
 }
 
+/* Focus view "Dial": a ring of marks, with the time set to fit inside it. */
+[data-view='dial'] .focus-face {
+  --ring: min(66vh, 88vw);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ring);
+  height: var(--ring);
+}
+
+[data-view='dial'] .focus-digits {
+  font-size: calc(var(--ring) * 0.21);
+}
+
+[data-view='dial'] .focus-digits.has-hours {
+  font-size: calc(var(--ring) * 0.165);
+}
+
+.focus-dial {
+  position: absolute;
+  inset: 0;
+}
+
+.focus-dial line {
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 300px 300px;
+  transition:
+    stroke 500ms ease,
+    opacity 500ms ease,
+    transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.focus-dial .is-gone {
+  stroke: var(--faint);
+  opacity: 0.35;
+}
+
+.focus-dial .is-current {
+  stroke: var(--accent);
+  stroke-width: 6;
+}
+
 .focus-overlay.is-leaving {
   opacity: 0;
   pointer-events: none;
@@ -3172,6 +3217,7 @@ body.is-locked {
 @media (prefers-reduced-motion: reduce) {
   .fill,
   .focus-level,
+  .focus-dial line,
   .fill.is-handing-off,
   .fill.is-finishing,
   .upnext .row-card,
