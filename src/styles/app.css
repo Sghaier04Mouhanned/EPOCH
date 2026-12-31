@@ -789,6 +789,51 @@ a {
   }
 }
 
+/* The readout: a hairline under the pointer, the session there named, the others stepping back. */
+.strip-track {
+  touch-action: pan-y;
+}
+
+.strip-track .block {
+  transition: opacity 160ms ease;
+}
+
+.strip-track.is-reading .block:not(.is-read) {
+  opacity: 0.32;
+}
+
+.read-line {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--muted);
+  pointer-events: none;
+}
+
+.read-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--raised-2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.read-tip b {
+  margin-right: 4px;
+  color: var(--text);
+  font-weight: 500;
+}
+
 .strip-axis {
   position: relative;
   height: 16px;
@@ -3331,6 +3376,7 @@ body.is-locked {
   .ruler-strip,
   .cyclebar-seg,
   .cyclebar-seg i,
+  .strip-track .block,
   .upnext .row-card,
   .plan-item.just-done,
   .colour-toggle::before,

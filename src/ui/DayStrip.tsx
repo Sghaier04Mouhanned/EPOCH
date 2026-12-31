@@ -1,11 +1,12 @@
 // Today as a time axis, with each session drawn at its real start and length.
 // Focus blocks take their subject's colour (the accent when there is none).
 // Positioned HTML rather than SVG, so labels keep their size at every width.
+// Moving across it (or tapping, or the arrow keys) reads the session at that time.
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { SessionRecord } from '../engine/pomodoro';
 import type { Subject } from '../study/subjects';
-import { formatTime } from './format';
+import { formatDuration, formatTime } from './format';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useWidth } from './useWidth';
 
@@ -39,6 +40,20 @@ const LABEL_PX = 76;
 function kindOf(s: SessionRecord): Kind {
   if (s.phase !== 'focus') return 'break';
   return s.completed ? 'focus' : 'early';
+}
+
+/** The span at time `t`, or the nearest one within `slack` of it, so a sliver of a session can still be pointed at. */
+export function spanAt(spans: { startedAt: number; endedAt: number }[], t: number, slack: number): number {
+  let best = -1;
+  let nearest = slack;
+  spans.forEach((s, i) => {
+    const away = Math.max(s.startedAt - t, t - s.endedAt, 0);
+    if (away < nearest || (away === 0 && nearest > 0)) {
+      best = i;
+      nearest = away;
+    }
+  });
+  return best;
 }
 
 /** The visible window: whole hours around the day's sessions and now, at least six hours wide. */
@@ -114,6 +129,57 @@ export function DayStrip(props: {
     return () => flight.cancel();
   }, [landing]);
 
+  // What the readout can name: each session, then the phase on the timer now.
+  const spans = [
+    ...sessions.map((s) => ({
+      startedAt: s.startedAt,
+      endedAt: s.endedAt,
+      name: s.phase === 'focus' ? studyLabel(subjectOf(s.subjectId), s.topic, 'Focus') : KIND_LABEL.break,
+      detail: `${formatTime(s.startedAt)}–${formatTime(s.endedAt)} · ${formatDuration(s.actualMs)}${s.completed ? '' : ' · stopped early'}`,
+    })),
+    ...(live
+      ? [
+          {
+            startedAt: live.startedAt,
+            endedAt: live.endsAt,
+            name: live.isFocus ? studyLabel(subjectOf(live.subjectId), undefined, 'Focus') : KIND_LABEL.break,
+            detail: `on the timer now, ends ${formatTime(live.endsAt)}`,
+          },
+        ]
+      : []),
+  ];
+  const [readAt, setReadAt] = useState<number>();
+  const at = readAt === undefined ? undefined : Math.min(Math.max(readAt, from), to);
+  const read = at === undefined ? -1 : spanAt(spans, at, width > 0 ? (4 / width) * span : 0);
+  const share = at === undefined ? 0 : (at - from) / span;
+
+  const point = (e: PointerEvent<HTMLElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    setReadAt(from + ((e.clientX - box.left) / box.width) * span);
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') return setReadAt(undefined);
+    const last = spans.length - 1;
+    if (last < 0) return;
+    const middle = (i: number) => (spans[i]!.startedAt + spans[i]!.endedAt) / 2;
+    // From between two sessions, the next one either way; with nothing read yet, the latest.
+    const after = at === undefined ? last : spans.findIndex((_, i) => middle(i) > at);
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? last
+          : e.key === 'ArrowRight'
+            ? read >= 0 ? read + 1 : after < 0 ? last : after
+            : e.key === 'ArrowLeft'
+              ? read >= 0 ? read - 1 : at === undefined || after < 0 ? last : after - 1
+              : undefined;
+    if (next === undefined) return;
+    e.preventDefault();
+    setReadAt(middle(Math.min(last, Math.max(0, next))));
+  };
+  const readClass = (i: number) => (read === i ? ' is-read' : '');
+
   const blockClass = (kind: Kind, subjectId?: string) => `block block-${kind}${subjectOf(subjectId) ? ' has-subject' : ''}`;
 
   return (
@@ -136,29 +202,44 @@ export function DayStrip(props: {
             ))}
         </figcaption>
       )}
-      <div ref={track} className="strip-track">
-        {sessions.map((s) => (
+      <div
+        ref={track}
+        className={`strip-track${read >= 0 ? ' is-reading' : ''}`}
+        role="group"
+        aria-label="Sessions today. The arrow keys read them one by one."
+        tabIndex={spans.length ? 0 : undefined}
+        onPointerMove={point}
+        onPointerDown={point}
+        // A tapped session stays named until something else is tapped.
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setReadAt(undefined)}
+        onBlur={() => setReadAt(undefined)}
+        onKeyDown={onKeyDown}
+      >
+        {sessions.map((s, i) => (
           <span
             key={`${s.startedAt}-${s.phase}`}
             data-start={s.phase === 'focus' ? s.startedAt : undefined}
-            className={`${blockClass(kindOf(s), s.subjectId)}${hasLanded(s) ? ' lands' : ''}`}
+            className={`${blockClass(kindOf(s), s.subjectId)}${hasLanded(s) ? ' lands' : ''}${readClass(i)}`}
             style={{ left: x(s.startedAt), width: w(s.startedAt, s.endedAt), ...subjectStyle(subjectOf(s.subjectId)) }}
-            title={`${s.phase === 'focus' ? studyLabel(subjectOf(s.subjectId), s.topic, 'Focus') : KIND_LABEL.break}${s.phase === 'focus' && !s.completed ? ' (stopped early)' : ''} · ${formatTime(s.startedAt)}–${formatTime(s.endedAt)}`}
           />
         ))}
         {live && (
           <>
             <span
-              className={blockClass('planned', live.isFocus ? live.subjectId : undefined)}
+              className={blockClass('planned', live.isFocus ? live.subjectId : undefined) + readClass(sessions.length)}
               style={{ left: x(live.startedAt), width: w(live.startedAt, live.endsAt), ...subjectStyle(subjectOf(live.isFocus ? live.subjectId : undefined)) }}
             />
             <span
-              className={blockClass(live.isFocus ? 'focus' : 'break', live.isFocus ? live.subjectId : undefined)}
+              className={blockClass(live.isFocus ? 'focus' : 'break', live.isFocus ? live.subjectId : undefined) + readClass(sessions.length)}
               style={{ left: x(live.startedAt), width: w(live.startedAt, live.elapsedEnd), ...subjectStyle(subjectOf(live.isFocus ? live.subjectId : undefined)) }}
             />
           </>
         )}
         <span className="now-line" style={{ left: x(now) }} aria-hidden="true" />
+        {at !== undefined && <span className="read-line" style={{ left: `${share * 100}%` }} aria-hidden="true" />}
+        <span className="read-tip num" aria-live="polite" hidden={at === undefined} style={{ left: `${share * 100}%`, transform: `translateX(${-share * 100}%)` }}>
+          {at !== undefined && (read >= 0 ? <><b>{spans[read]!.name}</b> {spans[read]!.detail}</> : formatTime(at))}
+        </span>
       </div>
       <div className="strip-axis num" aria-hidden="true">
         {ticks.map((t, i) => (
