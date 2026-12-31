@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { elapsedMs, remainingMs } from '../engine/countdown';
 import { epochsSpanMs, upcoming, type PlannedPhase } from '../engine/schedule';
 import type { BrowserApp } from '../app/browser';
@@ -6,6 +6,7 @@ import { useDaySessions, type DayHistory, type Loadable } from '../app/useDaySes
 import { useStudy } from '../app/useStudy';
 import type { TimerSnapshot } from '../app/timerStore';
 import { dailyTotals, startOfDay, streakDays, summarizeDay } from '../stats/day';
+import { dailyBySubject } from '../stats/subjects';
 import { focusSince, upcomingExams } from '../study/exams';
 import { dayKey, isItemDone, itemFor, nextOpenItem, planProgress, topicSuggestions } from '../study/plans';
 import type { Subject } from '../study/subjects';
@@ -18,6 +19,7 @@ import { isFocusRunning } from './FocusOverlay';
 import { HoldButton } from './HoldButton';
 import { PlanEditor } from './PlanEditor';
 import { PlanPanel } from './PlanPanel';
+import { weekViewStore } from './prefs';
 import { SessionsPanel } from './SessionsPanel';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
@@ -303,6 +305,16 @@ function HistoryPanels(props: {
   const streak = data ? streakDays(data.recent, now) : 0;
   const week = dailyTotals(data?.recent ?? [], now, 7, summary.focusedMs);
   const weekTotal = week.reduce((sum, d) => sum + d.focusedMs, 0);
+  const weekParts = dailyBySubject(
+    data?.recent ?? [],
+    week.map((d) => d.day),
+    { subjectId: state.target?.subjectId, focusedMs: liveFocusMs },
+  );
+  const weekSplit = useSyncExternalStore(weekViewStore.subscribe, weekViewStore.get) === 'subject';
+  // The legend, no subject last.
+  const weekSubjects = [...new Set(weekParts.flat().map((p) => (p.subjectId ? byId.get(p.subjectId) : undefined)))].sort(
+    (a, b) => (a ? 0 : 1) - (b ? 0 : 1),
+  );
   const figure = (value: ReactNode) => (data ? value : <span className="skeleton" />);
 
   return (
@@ -389,7 +401,28 @@ function HistoryPanels(props: {
           </h2>
           <span className="panel-meta num">{data ? `${formatDuration(weekTotal)}` : ''}</span>
         </header>
-        <DayColumns totals={week} label="Focus time on each of the last seven days" />
+        <DayColumns
+          totals={week}
+          label="Focus time on each of the last seven days"
+          split={{ parts: weekParts, subjects: byId, on: weekSplit }}
+        />
+        {weekParts.some((d) => d.length > 0) && (
+          <footer className="week-foot">
+            {weekSplit && (
+              <div className="legend">
+                {weekSubjects.map((s) => (
+                  <span key={s?.id ?? ''} style={subjectStyle(s)}>
+                    <i className="swatch bar-part" aria-hidden="true" />
+                    {s?.name ?? 'No subject'}
+                  </span>
+                ))}
+              </div>
+            )}
+            <button type="button" className="btn btn-text btn-small" onClick={() => weekViewStore.set(weekSplit ? 'total' : 'subject')}>
+              {weekSplit ? 'Show totals' : 'Split by subject'}
+            </button>
+          </footer>
+        )}
       </section>
     </>
   );

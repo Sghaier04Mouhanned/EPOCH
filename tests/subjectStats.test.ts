@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
-import { planVsReality, timeBySubject } from '../src/stats/subjects';
+import { dailyBySubject, planVsReality, timeBySubject } from '../src/stats/subjects';
 import type { DayPlan } from '../src/study/plans';
 
 const MIN = 60_000;
@@ -67,5 +67,27 @@ describe('planVsReality', () => {
 
   it('is all zeros with no plans', () => {
     expect(planVsReality([], [focus(1, 'm')])).toEqual({ days: 0, daysDone: 0, planned: 0, achieved: 0, bySubject: [] });
+  });
+});
+
+describe('dailyBySubject', () => {
+  const day = (d: number) => new Date(2026, 11, d).getTime();
+  const show = (days: ReturnType<typeof dailyBySubject>) => days.map((parts) => parts.map((p) => [p.subjectId ?? 'none', p.focusedMs / MIN]));
+
+  it('splits each day, in one order throughout, with no subject last', () => {
+    const sessions = [focus(1), focus(1, 'p'), focus(2, 'm'), focus(2, 'p', undefined, 10), focus(3, 'm'), focus(3, 'm'), focus(9, 'p')];
+    const brk: SessionRecord = { ...focus(2, 'm'), phase: 'longBreak' };
+    expect(show(dailyBySubject([...sessions, brk], [day(1), day(2), day(3), day(4)]))).toEqual([
+      [['p', 25], ['none', 25]],
+      [['m', 25], ['p', 10]],
+      [['m', 50]],
+      [],
+    ]);
+  });
+
+  it('counts the session on the timer now toward the last day', () => {
+    const days = [day(1), day(2)];
+    expect(show(dailyBySubject([focus(1, 'm'), focus(2, 'm')], days, { subjectId: 'p', focusedMs: 5 * MIN }))).toEqual([[['m', 25]], [['m', 25], ['p', 5]]]);
+    expect(show(dailyBySubject([focus(1, 'm')], days, { focusedMs: 0 }))).toEqual([[['m', 25]], []]);
   });
 });

@@ -1204,6 +1204,52 @@ button.session:focus-visible {
   background: var(--accent);
 }
 
+/* Split by subject: one after another the columns turn to their subjects' colours, and gaps open between them. */
+.week .bar {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0;
+  overflow: hidden;
+  transition:
+    gap 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 420ms ease;
+  transition-delay: calc(var(--i, 0) * 40ms);
+}
+
+.week .bar-part {
+  flex: 1 1 0;
+  min-height: 0;
+  opacity: 0;
+  transition: opacity 420ms ease;
+  transition-delay: inherit;
+}
+
+.bar-part {
+  background: var(--subject, var(--faint));
+}
+
+.week.is-split .bar {
+  gap: 2px;
+  background-color: transparent;
+}
+
+.week.is-split .bar-part {
+  opacity: 1;
+}
+
+.week-foot {
+  margin-top: 12px;
+}
+
+.week-foot .legend {
+  animation: fade-in 300ms ease;
+}
+
+.week-foot .btn {
+  display: block;
+  margin-left: -12px;
+}
+
 /* Stats: the columns rise one after another (spread over 300 ms whatever the period), then the bars fill. */
 .draws-in .bar {
   transform-origin: bottom;
@@ -3436,6 +3482,8 @@ body.is-locked {
   .cyclebar-seg,
   .cyclebar-seg i,
   .strip-track .block,
+  .week .bar,
+  .week .bar-part,
   .upnext .row-card,
   .plan-item.just-done,
   .colour-toggle::before,
@@ -3453,6 +3501,7 @@ body.is-locked {
   }
 
   .focus-digits,
+  .week-foot .legend,
   .slot-char.rolls,
   .rolling.rolls,
   .block.lands,

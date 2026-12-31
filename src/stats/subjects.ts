@@ -2,6 +2,7 @@
 // rest of src/stats: every figure comes from the session and plan lists.
 
 import type { SessionRecord } from '../engine/pomodoro';
+import { startOfDay } from './day';
 import { dayKey, planProgress, type DayPlan } from '../study/plans';
 import { cleanTopic, topicKey } from '../study/subjects';
 
@@ -48,6 +49,39 @@ export function timeBySubject(sessions: SessionRecord[]): SubjectTime[] {
       return out;
     })
     .sort((a, b) => (a.subjectId ? 0 : 1) - (b.subjectId ? 0 : 1) || b.focusedMs - a.focusedMs);
+}
+
+export interface DayPart {
+  /** undefined is focus with no subject. */
+  subjectId?: string;
+  focusedMs: number;
+}
+
+/**
+ * Each day's focus time split by subject, for the days given by their start.
+ * The parts keep one order on every day (most time over all of them first,
+ * no subject last), so a subject can be followed across. `live` is the focus
+ * session on the timer now; it counts on the last day.
+ */
+export function dailyBySubject(sessions: SessionRecord[], days: number[], live?: DayPart): DayPart[][] {
+  const byDay = new Map(days.map((day) => [day, new Map<string | undefined, number>()]));
+  const totals = new Map<string | undefined, number>();
+  const add = (day: number | undefined, id: string | undefined, ms: number) => {
+    const parts = day === undefined ? undefined : byDay.get(day);
+    if (!parts || ms <= 0) return;
+    parts.set(id, (parts.get(id) ?? 0) + ms);
+    totals.set(id, (totals.get(id) ?? 0) + ms);
+  };
+  for (const s of sessions) if (s.phase === 'focus') add(startOfDay(s.startedAt), s.subjectId, s.actualMs);
+  if (live) add(days.at(-1), live.subjectId, live.focusedMs);
+
+  const order = [...totals.keys()].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || totals.get(b)! - totals.get(a)!);
+  return days.map((day) =>
+    order.flatMap((subjectId) => {
+      const focusedMs = byDay.get(day)!.get(subjectId);
+      return focusedMs === undefined ? [] : [subjectId ? { subjectId, focusedMs } : { focusedMs }];
+    }),
+  );
 }
 
 export interface SubjectPlan {

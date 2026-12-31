@@ -1,10 +1,14 @@
 // Focus per day as columns on a round time scale, today's column in the one
 // data hue. Seven days get weekday names; longer ranges get a date every few
-// columns, always ending on today.
+// columns, always ending on today. Given each day's subjects, the columns can
+// split into their colours and fold back.
 
 import type { CSSProperties } from 'react';
 import type { DayTotal } from '../stats/day';
+import type { DayPart } from '../stats/subjects';
+import type { Subject } from '../study/subjects';
 import { formatDuration } from './format';
+import { subjectStyle } from './subjectStyle';
 import { useWidth } from './useWidth';
 
 const MIN = 60_000;
@@ -34,7 +38,14 @@ function tickLabel(ms: number): string {
   return ms % (60 * MIN) === 0 ? `${ms / (60 * MIN)} h` : formatDuration(ms);
 }
 
-export function DayColumns({ totals, average, label }: { totals: DayTotal[]; average?: number; label: string }) {
+export interface ColumnSplit {
+  /** Each day's subjects, in step with the totals. */
+  parts: DayPart[][];
+  subjects: Map<string, Subject>;
+  on: boolean;
+}
+
+export function DayColumns({ totals, average, label, split }: { totals: DayTotal[]; average?: number; label: string; split?: ColumnSplit }) {
   const max = Math.max(...totals.map((t) => t.focusedMs), average ?? 0);
   const { step, top } = scale(max);
   const ticks: number[] = [];
@@ -47,9 +58,15 @@ export function DayColumns({ totals, average, label }: { totals: DayTotal[]; ave
   const every = Math.ceil(totals.length / Math.min(MAX_DATE_LABELS, fit));
   const name = (t: DayTotal, i: number) =>
     i === last ? 'Today' : byWeekday ? weekday.format(t.day) : shortDate.format(t.day);
+  const subjectOf = (part: DayPart) => (part.subjectId ? split?.subjects.get(part.subjectId) : undefined);
+  const describe = (t: DayTotal, i: number) => {
+    const parts = split?.on ? (split.parts[i] ?? []) : [];
+    const detail = parts.map((p) => `${subjectOf(p)?.name ?? 'No subject'} ${formatDuration(p.focusedMs)}`).join(', ');
+    return `${name(t, i)}: ${formatDuration(t.focusedMs)}${detail && ` (${detail})`}`;
+  };
 
   return (
-    <figure ref={ref} className="week" aria-label={label}>
+    <figure ref={ref} className={`week${split?.on ? ' is-split' : ''}`} aria-label={label}>
       <div className="week-plot">
         <div className="week-ticks num" aria-hidden="true">
           {ticks.map((v) => (
@@ -64,15 +81,17 @@ export function DayColumns({ totals, average, label }: { totals: DayTotal[]; ave
           ))}
           <ol className="week-bars" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }}>
             {totals.map((t, i) => (
-              <li key={t.day} title={`${name(t, i)}: ${formatDuration(t.focusedMs)}`}>
+              <li key={t.day} title={describe(t, i)}>
                 <span
                   className={i === last ? 'bar bar-today' : 'bar'}
                   // --i of --n spaces out the columns rising on Stats (.draws-in).
                   style={{ height: `${(t.focusedMs / top) * 100}%`, '--i': i, '--n': totals.length } as CSSProperties}
-                />
-                <span className="sr-only">
-                  {name(t, i)}: {formatDuration(t.focusedMs)}
+                >
+                  {split?.parts[i]?.map((p) => (
+                    <i key={p.subjectId ?? ''} className="bar-part" style={{ ...subjectStyle(subjectOf(p)), flexGrow: p.focusedMs }} />
+                  ))}
                 </span>
+                <span className="sr-only">{describe(t, i)}</span>
               </li>
             ))}
           </ol>

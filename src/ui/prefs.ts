@@ -50,3 +50,6 @@ export function createPref<T extends string>(key: string, choices: readonly [T, 
 /** What the full-screen view shows beside the time while a focus session runs. */
 export const focusViewStore = createPref('epoch.focusView.v1', ['level', 'dial', 'ruler', 'plain']);
 export type FocusView = ReturnType<typeof focusViewStore.get>;
+
+/** Whether the Timer's week shows each day whole, or split by subject. */
+export const weekViewStore = createPref('epoch.weekView.v1', ['total', 'subject']);
