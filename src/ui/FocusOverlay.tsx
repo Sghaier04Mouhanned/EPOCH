@@ -9,7 +9,7 @@ import { elapsedMs, remainingMs } from '../engine/countdown';
 import type { PomodoroState } from '../engine/pomodoro';
 import type { TimerStore } from '../app/timerStore';
 import { Digits } from './Digits';
-import { FocusDial } from './FocusFace';
+import { FocusDial, FocusRuler } from './FocusFace';
 import { formatCountdown } from './format';
 import { focusViewStore } from './prefs';
 
@@ -41,11 +41,13 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
   const time = formatCountdown(remainingMs(state.countdown, now));
   const view = useSyncExternalStore(focusViewStore.subscribe, focusViewStore.get);
   // On the way out the timer may already be on the break: hold the session's own progress until it's gone.
-  const held = useRef(0);
-  const progress = leaving ? held.current : elapsedMs(state.countdown, now) / state.countdown.durationMs;
+  const held = useRef({ progress: 0, durationMs: state.countdown.durationMs });
+  const { progress, durationMs } = leaving
+    ? held.current
+    : { progress: elapsedMs(state.countdown, now) / state.countdown.durationMs, durationMs: state.countdown.durationMs };
   useEffect(() => {
-    held.current = progress;
-  }, [progress]);
+    held.current = { progress, durationMs };
+  }, [progress, durationMs]);
 
   // In: grow from the countdown's place on the page (hidden behind the overlay, but still laid out).
   useLayoutEffect(() => {
@@ -104,6 +106,7 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
           <Digits value={time} />
         </p>
       </div>
+      {view === 'ruler' && <FocusRuler leftMs={(1 - progress) * durationMs} durationMs={durationMs} />}
       <button ref={pause} type="button" className="btn btn-primary focus-pause" onClick={store.pause} aria-keyshortcuts="Space">
         Pause
       </button>

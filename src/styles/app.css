@@ -1757,6 +1757,73 @@ body.is-locked {
   stroke-width: 6;
 }
 
+/* Focus view "Ruler": the strip of minutes slides under a needle that stays put. */
+[data-view='ruler'] .focus-digits {
+  font-size: clamp(80px, 20vw, 280px);
+}
+
+[data-view='ruler'] .focus-digits.has-hours {
+  font-size: clamp(64px, 15vw, 220px);
+}
+
+.focus-ruler {
+  --minute: clamp(52px, 7vw, 96px);
+  position: relative;
+  align-self: stretch;
+  height: 84px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+}
+
+.ruler-strip {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(calc(var(--minute) * var(--left) * -1));
+  transition: transform 1s linear;
+}
+
+.ruler-strip i {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--minute) * var(--at));
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--control);
+}
+
+.ruler-strip .is-minute {
+  height: 30px;
+  background: var(--faint);
+}
+
+.ruler-strip .is-five {
+  height: 44px;
+  background: var(--text);
+}
+
+.ruler-strip b {
+  position: absolute;
+  bottom: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 500 15px/20px var(--font);
+  color: var(--muted);
+}
+
+.ruler-needle {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  height: 100%;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
 .focus-overlay.is-leaving {
   opacity: 0;
   pointer-events: none;
@@ -3218,6 +3285,7 @@ body.is-locked {
   .fill,
   .focus-level,
   .focus-dial line,
+  .ruler-strip,
   .fill.is-handing-off,
   .fill.is-finishing,
   .upnext .row-card,

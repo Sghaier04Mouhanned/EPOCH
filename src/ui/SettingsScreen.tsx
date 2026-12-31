@@ -279,6 +279,7 @@ const FOCUS_VIEWS: { value: FocusView; label: string; description: string }[] = 
   { value: 'plain', label: 'Plain', description: 'Only the time.' },
   { value: 'level', label: 'Level', description: 'The window starts full and sinks to the floor as time passes.' },
   { value: 'dial', label: 'Dial', description: 'A ring of a hundred marks around the time, going out one by one.' },
+  { value: 'ruler', label: 'Ruler', description: 'The minutes left, sliding under a fixed needle.' },
 ];
 
 function Appearance() {

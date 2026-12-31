@@ -12,7 +12,7 @@ your history stays on your device. Installable as an app and works offline.
 
 - **Timer.** Focus sessions ("epochs") with short breaks and a long break every few. While focus
   runs, the countdown fills the window with only a Pause button, over a level that sinks as time
-  passes, inside a dial, or on its own (Settings > Appearance).
+  passes, inside a dial, over a ruler, or on its own (Settings > Appearance).
 - **Subjects and plans.** Name your subjects (Math, Physics) with free-text topics (Integrals),
   and plan each day: which subjects, which topics, how many epochs. You choose what to study next;
   each finished epoch is saved with the subject and topic you had picked.

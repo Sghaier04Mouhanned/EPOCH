@@ -2,7 +2,7 @@
 // The timer ticks several times a second, so each piece is redrawn only when
 // what it shows has changed.
 
-import { memo } from 'react';
+import { memo, type CSSProperties } from 'react';
 
 const MARKS = 100;
 
@@ -31,4 +31,29 @@ const DialMarks = memo(function DialMarks({ at }: { at: number }) {
       })}
     </svg>
   );
+});
+
+/** The minutes left, sliding under a fixed needle. */
+export function FocusRuler({ leftMs, durationMs }: { leftMs: number; durationMs: number }) {
+  return (
+    <div className="focus-ruler" aria-hidden="true">
+      <div className="ruler-strip" style={{ '--left': leftMs / 60_000 } as CSSProperties}>
+        <RulerMarks minutes={Math.ceil(durationMs / 60_000)} />
+      </div>
+      <i className="ruler-needle" />
+    </div>
+  );
+}
+
+/** A mark every quarter minute, longer on the minute and longest, with its number, every five. */
+const RulerMarks = memo(function RulerMarks({ minutes }: { minutes: number }) {
+  return Array.from({ length: minutes * 4 + 1 }, (_, q) => {
+    const minute = q / 4;
+    const size = minute % 5 === 0 ? 'is-five' : q % 4 === 0 ? 'is-minute' : undefined;
+    return (
+      <i key={q} className={size} style={{ '--at': minute } as CSSProperties}>
+        {minute % 5 === 0 && <b>{minute}</b>}
+      </i>
+    );
+  });
 });
