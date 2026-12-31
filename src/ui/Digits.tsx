@@ -49,6 +49,39 @@ export function closing(state: PomodoroState, now: number): number {
 /** The digits grow bolder as a session closes, a step each second, and relax after it (CSS). */
 export const closingStyle = (state: PomodoroState, now: number) => ({ '--closing': closing(state, now) }) as CSSProperties;
 
+const WIND_MS = 500;
+
+/**
+ * Winds a remaining time back up when it is reset: call `wind(from)` as the
+ * reset happens, and the returned time eases from there to `ms` before
+ * following it again.
+ */
+export function useWindUp(ms: number): { shown: number; winding: boolean; wind: (from: number) => void } {
+  const [from, setFrom] = useState<number>();
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    if (from === undefined) return;
+    let start: number | undefined;
+    let frame = requestAnimationFrame(function step(t) {
+      start ??= t;
+      const p = Math.min(1, (t - start) / WIND_MS);
+      setProgress(p);
+      if (p < 1) frame = requestAnimationFrame(step);
+      else setFrom(undefined);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [from]);
+  return {
+    shown: from === undefined ? ms : from + (ms - from) * (1 - (1 - progress) ** 3),
+    winding: from !== undefined,
+    wind: (at) => {
+      if (reducedMotion()) return;
+      setProgress(0);
+      setFrom(at);
+    },
+  };
+}
+
 /**
  * A figure that counts up from zero when it first appears (easing out over
  * 800 ms), then simply follows its value, live updates included.

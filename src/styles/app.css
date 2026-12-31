@@ -362,6 +362,11 @@ a {
   color: var(--faint);
 }
 
+/* Winding back up after a reset: too many digits change for each to drop in. */
+.digits.is-winding .slot-char {
+  animation: none;
+}
+
 /* Running: the colon softens once a second. Paused: the grey digits breathe, so they never look frozen. */
 .is-running .slot-colon .slot-char {
   animation: colon-tick 1s ease-out;
@@ -542,6 +547,40 @@ a {
 
 .btn-text:hover {
   color: var(--text);
+}
+
+/* Held, not tapped: it fills over the time it takes (HOLD_MS in HoldButton.tsx) and drains when let go. */
+.btn-hold {
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.btn-hold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--negative) 34%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms ease-out;
+}
+
+.btn-hold.is-held {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.btn-hold.is-held::before {
+  transform: none;
+  transition: transform 700ms linear;
+}
+
+.btn-hold .btn-label {
+  position: relative;
 }
 
 /* ---- Up next ---- */

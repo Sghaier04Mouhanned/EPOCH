@@ -13,8 +13,9 @@ import { CycleBar } from './CycleBar';
 import { DayStrip, type LiveBlock } from './DayStrip';
 import { PHASE_LABEL, formatCountdown, formatDay, formatDuration, formatTime, plural } from './format';
 import { DayColumns } from './DayColumns';
-import { closingStyle, Digits, Rolling } from './Digits';
+import { closingStyle, Digits, Rolling, useWindUp } from './Digits';
 import { isFocusRunning } from './FocusOverlay';
+import { HoldButton } from './HoldButton';
 import { PlanEditor } from './PlanEditor';
 import { PlanPanel } from './PlanPanel';
 import { SessionsPanel } from './SessionsPanel';
@@ -79,6 +80,17 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
       : c.status === 'paused'
         ? { label: 'Resume', run: store.resume }
         : { label: isFocus ? 'Start focus' : 'Start break', run: store.start };
+
+  // Resetting winds the time back up to full.
+  const windUp = useWindUp(left);
+  const reset = (by: 'pointer' | 'key' | 'click') => {
+    windUp.wind(left);
+    store.reset();
+    // The button goes with the reset. Hand its focus to Start, once the held key is up: Start would take that key for a press.
+    const toStart = () => primaryButton.current?.focus();
+    if (by === 'key') window.addEventListener('keyup', toStart, { once: true });
+    else if (by === 'click') toStart();
+  };
 
   // The buttons ease to the width of new words instead of jumping.
   const skipLabel = `Skip to ${PHASE_LABEL[next.phase].toLowerCase()}`;
@@ -170,13 +182,13 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </div>
 
           <p
-            className={`digits${c.status === 'paused' ? ' is-paused' : c.status === 'running' ? ' is-running' : ''}`}
+            className={`digits${c.status === 'paused' ? ' is-paused' : c.status === 'running' ? ' is-running' : ''}${windUp.winding ? ' is-winding' : ''}`}
             role="timer"
             aria-live="off"
             aria-label={formatCountdown(left)}
             style={closingStyle(state, now)}
           >
-            <Digits value={formatCountdown(left)} />
+            <Digits value={formatCountdown(windUp.shown)} />
           </p>
 
           <div className="progress">
@@ -195,9 +207,8 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
               <span className="btn-label">{skipLabel}</span>
             </button>
             {c.status !== 'idle' && (
-              <button type="button" className="btn btn-text" onClick={store.reset}>
-                Reset
-              </button>
+              // Keyed by the phase, so a hold never carries over into the next one.
+              <HoldButton key={phaseChange.count} label="Hold to reset" onHold={reset} />
             )}
             <span className="hint">Space to {primary.label.toLowerCase().replace(/ (focus|break)$/, '')}</span>
           </div>
