@@ -7,6 +7,7 @@ import { useAllSessions } from '../app/useAllSessions';
 import { buildBackup, importSessions, parseBackup } from '../storage/backup';
 import { PHASE_LABEL, formatDuration, plural } from './format';
 import { Segmented } from './Segmented';
+import { focusViewStore, type FocusView } from './prefs';
 import { themeStore, type ThemePref } from './theme';
 import { Section, useSavedStamp } from './SettingsSection';
 import { SubjectsSection } from './SubjectsSection';
@@ -274,20 +275,26 @@ const THEMES: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
+const FOCUS_VIEWS: { value: FocusView; label: string; description: string }[] = [
+  { value: 'plain', label: 'Plain', description: 'Only the time.' },
+  { value: 'level', label: 'Level', description: 'The window starts full and sinks to the floor as time passes.' },
+];
+
 function Appearance() {
+  const view = useSyncExternalStore(focusViewStore.subscribe, focusViewStore.get);
   const pref = useSyncExternalStore(themeStore.subscribe, themeStore.get);
   const [saved, stamp] = useSavedStamp();
   return (
     <Section
       id="appearance-title"
       title="Appearance"
-      description="Light or dark. System follows your device and changes with it."
+      description="Light or dark (System follows your device), and what fills the window while you focus. Saved on this device only."
       stamp={saved}
     >
       <div className="backup-row">
         <div>
           <p className="switch-title">Theme</p>
-          <p className="switch-desc">Saved on this device only.</p>
+          <p className="switch-desc">For every screen.</p>
         </div>
         <Segmented
           label="Theme"
@@ -295,6 +302,21 @@ function Appearance() {
           value={pref}
           onChange={(next) => {
             themeStore.set(next);
+            stamp();
+          }}
+        />
+      </div>
+      <div className="backup-row">
+        <div>
+          <p className="switch-title">Focus view</p>
+          <p className="switch-desc">{FOCUS_VIEWS.find((v) => v.value === view)?.description}</p>
+        </div>
+        <Segmented
+          label="Focus view"
+          options={FOCUS_VIEWS}
+          value={view}
+          onChange={(next) => {
+            focusViewStore.set(next);
             stamp();
           }}
         />

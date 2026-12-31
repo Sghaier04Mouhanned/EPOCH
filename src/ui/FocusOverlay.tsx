@@ -2,13 +2,15 @@
 // control: Pause. Pausing (or the session ending) returns the normal screen.
 // The digits grow out of the Timer screen's countdown on the way in and
 // shrink back into it on the way out; elsewhere they just settle into place.
+// Around the time, the view chosen in Settings shows how much is left.
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { remainingMs } from '../engine/countdown';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { elapsedMs, remainingMs } from '../engine/countdown';
 import type { PomodoroState } from '../engine/pomodoro';
 import type { TimerStore } from '../app/timerStore';
 import { Digits } from './Digits';
 import { formatCountdown } from './format';
+import { focusViewStore } from './prefs';
 
 export const isFocusRunning = (state: PomodoroState) =>
   state.phase === 'focus' && state.countdown.status === 'running';
@@ -36,6 +38,13 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
   const pause = useRef<HTMLButtonElement>(null);
   const digits = useRef<HTMLParagraphElement>(null);
   const time = formatCountdown(remainingMs(state.countdown, now));
+  const view = useSyncExternalStore(focusViewStore.subscribe, focusViewStore.get);
+  // On the way out the timer may already be on the break: hold the session's own progress until it's gone.
+  const held = useRef(0);
+  const progress = leaving ? held.current : elapsedMs(state.countdown, now) / state.countdown.durationMs;
+  useEffect(() => {
+    held.current = progress;
+  }, [progress]);
 
   // In: grow from the countdown's place on the page (hidden behind the overlay, but still laid out).
   useLayoutEffect(() => {
@@ -85,6 +94,8 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
       aria-modal="true"
       aria-label="Focus session"
     >
+      {/* The whole window as a progress bar: full at the start, down to the floor at the end. */}
+      {view === 'level' && <span className="focus-level" style={{ transform: `translateY(${progress * 100}%)` }} aria-hidden="true" />}
       <p ref={digits} className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
         <Digits value={time} />
       </p>

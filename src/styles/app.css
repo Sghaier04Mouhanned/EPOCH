@@ -1697,7 +1697,19 @@ body.is-locked {
   justify-content: center;
   gap: clamp(24px, 5vh, 56px);
   padding: 16px;
+  overflow: hidden;
+  isolation: isolate;
   background: var(--ground);
+}
+
+/* Focus view "Level": a flat plane that sinks as the session runs. */
+.focus-level {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-top: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 24%, var(--ground));
+  transition: transform 1s linear;
 }
 
 .focus-overlay.is-leaving {
@@ -3159,6 +3171,7 @@ body.is-locked {
 
 @media (prefers-reduced-motion: reduce) {
   .fill,
+  .focus-level,
   .fill.is-handing-off,
   .fill.is-finishing,
   .upnext .row-card,
