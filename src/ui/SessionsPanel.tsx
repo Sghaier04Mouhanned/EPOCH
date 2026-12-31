@@ -16,6 +16,7 @@ import { Dialog } from './Dialog';
 import { PHASE_LABEL, formatDuration, formatTime } from './format';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useFlip } from './useFlip';
+import { usePageSlide } from './usePageSlide';
 
 const LIST_LIMIT = 5;
 /** How far back the arrows go: a week, today included. */
@@ -55,6 +56,10 @@ export function SessionsPanel(props: {
   // A session just finished or stopped opens in at the top; the rest slide down. Another day is just shown.
   const list = useRef<HTMLUListElement>(null);
   useFlip(list, back);
+  // Another day's list slides in from the side it lies on.
+  const page = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLDivElement>(null);
+  const slide = usePageSlide(page, ghost);
 
   const data = history.status === 'ready' ? history.data : history.status === 'error' ? history.lastGood : undefined;
   const dayStart = addDays(startOfDay(now), -back);
@@ -76,7 +81,10 @@ export function SessionsPanel(props: {
   }, [revealAt, showAll]);
 
   const step = (by: number) => {
-    setBack((b) => Math.min(DAYS_BACK, Math.max(0, b + by)));
+    const next = Math.min(DAYS_BACK, Math.max(0, back + by));
+    if (next === back) return;
+    slide(by > 0 ? -1 : 1);
+    setBack(next);
     setShowAll(false);
   };
   const openDialog = (next: Editing) => {
@@ -112,61 +120,66 @@ export function SessionsPanel(props: {
         </div>
       </header>
 
-      {history.status === 'loading' ? (
-        <ul className="session-list" aria-busy="true">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="session-item">
-              <span className="session">
-                <span className="skeleton wide" />
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : shown.length === 0 ? (
-        <p className="empty">
-          {back === 0
-            ? 'No sessions yet today. Each one you finish or stop appears here and on the timeline.'
-            : 'No sessions on this day. Add one if you studied away from Epoch.'}
-        </p>
-      ) : (
-        <ul ref={list} className={`session-list${showAll ? ' is-all' : ''}`}>
-          {shown.map((s) => {
-            const subject = s.subjectId ? byId.get(s.subjectId) : undefined;
-            return (
-              <li key={s.id} data-flip={s.id} className="session-item">
-                <button
-                  type="button"
-                  className="session"
-                  style={subjectStyle(subject)}
-                  aria-haspopup="dialog"
-                  onClick={() => openDialog({ kind: 'edit', session: s })}
-                >
-                  <span className="session-phase">
-                    <i className={`dot ${s.phase !== 'focus' ? 'dot-break' : subject ? 'dot-subject' : 'dot-focus'}`} aria-hidden="true" />
-                    <span className="session-what">
-                      {sessionLabel(s, byId)}
-                      {s.added && <span className="session-tag">Added</span>}
-                    </span>
+      <div className="day-view">
+        <div ref={page} className="day-page">
+          {history.status === 'loading' ? (
+            <ul className="session-list" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="session-item">
+                  <span className="session">
+                    <span className="skeleton wide" />
                   </span>
-                  <span className="session-time num">
-                    {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
-                  </span>
-                  <span className="session-length num">
-                    {formatDuration(s.actualMs)}
-                    {!s.completed && <span className="session-note">stopped early</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </li>
+              ))}
+            </ul>
+          ) : shown.length === 0 ? (
+            <p className="empty">
+              {back === 0
+                ? 'No sessions yet today. Each one you finish or stop appears here and on the timeline.'
+                : 'No sessions on this day. Add one if you studied away from Epoch.'}
+            </p>
+          ) : (
+            <ul ref={list} className={`session-list${showAll ? ' is-all' : ''}`}>
+              {shown.map((s) => {
+                const subject = s.subjectId ? byId.get(s.subjectId) : undefined;
+                return (
+                  <li key={s.id} data-flip={s.id} className="session-item">
+                    <button
+                      type="button"
+                      className="session"
+                      style={subjectStyle(subject)}
+                      aria-haspopup="dialog"
+                      onClick={() => openDialog({ kind: 'edit', session: s })}
+                    >
+                      <span className="session-phase">
+                        <i className={`dot ${s.phase !== 'focus' ? 'dot-break' : subject ? 'dot-subject' : 'dot-focus'}`} aria-hidden="true" />
+                        <span className="session-what">
+                          {sessionLabel(s, byId)}
+                          {s.added && <span className="session-tag">Added</span>}
+                        </span>
+                      </span>
+                      <span className="session-time num">
+                        {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
+                      </span>
+                      <span className="session-length num">
+                        {formatDuration(s.actualMs)}
+                        {!s.completed && <span className="session-note">stopped early</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-      {newestFirst.length > LIST_LIMIT && (
-        <button type="button" className="btn btn-text btn-small sessions-more" onClick={() => setShowAll((v) => !v)}>
-          {showAll ? 'Show fewer' : `Show all ${newestFirst.length}`}
-        </button>
-      )}
+          {newestFirst.length > LIST_LIMIT && (
+            <button type="button" className="btn btn-text btn-small sessions-more" onClick={() => setShowAll((v) => !v)}>
+              {showAll ? 'Show fewer' : `Show all ${newestFirst.length}`}
+            </button>
+          )}
+        </div>
+        <div ref={ghost} className="day-page day-ghost" aria-hidden="true" inert />
+      </div>
 
       <footer className="sessions-foot">
         <span className="panel-meta num">{focusedMs ? `${formatDuration(focusedMs)} focused` : ''}</span>

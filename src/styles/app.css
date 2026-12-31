@@ -920,6 +920,26 @@ a {
   color: var(--text);
 }
 
+/* The day shown, and the one just left sliding away over it (usePageSlide). */
+.sessions {
+  overflow-x: clip;
+}
+
+.day-view {
+  position: relative;
+}
+
+.day-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.day-ghost {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
 .session-list {
   list-style: none;
   margin: 0;
