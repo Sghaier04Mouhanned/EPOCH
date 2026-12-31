@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { elapsedMs, remainingMs } from '../engine/countdown';
 import type { PomodoroState } from '../engine/pomodoro';
 import type { TimerStore } from '../app/timerStore';
-import { Digits } from './Digits';
+import { closingStyle, Digits } from './Digits';
 import { FocusDial, FocusRuler } from './FocusFace';
 import { formatCountdown } from './format';
 import { focusViewStore } from './prefs';
@@ -102,7 +102,7 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
       {view === 'level' && <span className="focus-level" style={{ transform: `translateY(${progress * 100}%)` }} aria-hidden="true" />}
       <div className="focus-face">
         {view === 'dial' && <FocusDial progress={progress} />}
-        <p ref={digits} className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time}>
+        <p ref={digits} className={`focus-digits is-running${time.length > 5 ? ' has-hours' : ''}`} role="timer" aria-live="off" aria-label={time} style={closingStyle(state, now)}>
           <Digits value={time} />
         </p>
       </div>

@@ -13,7 +13,7 @@ import { CycleBar } from './CycleBar';
 import { DayStrip, type LiveBlock } from './DayStrip';
 import { PHASE_LABEL, formatCountdown, formatDay, formatDuration, formatTime, plural } from './format';
 import { DayColumns } from './DayColumns';
-import { Digits, Rolling } from './Digits';
+import { closingStyle, Digits, Rolling } from './Digits';
 import { isFocusRunning } from './FocusOverlay';
 import { PlanEditor } from './PlanEditor';
 import { PlanPanel } from './PlanPanel';
@@ -174,6 +174,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
             role="timer"
             aria-live="off"
             aria-label={formatCountdown(left)}
+            style={closingStyle(state, now)}
           >
             <Digits value={formatCountdown(left)} />
           </p>

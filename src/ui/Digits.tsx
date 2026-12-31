@@ -8,9 +8,12 @@
 // hidden from assistive technology; the element with role="timer" around them
 // carries the time.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { remainingMs } from '../engine/countdown';
+import type { PomodoroState } from '../engine/pomodoro';
 
 const COUNT_MS = 800;
+const CLOSING_SECONDS = 10;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Digits({ value, className }: { value: string; className?: string }) {
@@ -35,6 +38,16 @@ export function Digits({ value, className }: { value: string; className?: string
     </span>
   );
 }
+
+/** How far into the last ten seconds of a focus session the timer is: 0 before them, 1 at the end. */
+export function closing(state: PomodoroState, now: number): number {
+  if (state.phase !== 'focus' || state.countdown.status === 'idle') return 0;
+  const seconds = Math.ceil(remainingMs(state.countdown, now) / 1000);
+  return Math.max(0, CLOSING_SECONDS - seconds) / CLOSING_SECONDS;
+}
+
+/** The digits grow bolder as a session closes, a step each second, and relax after it (CSS). */
+export const closingStyle = (state: PomodoroState, now: number) => ({ '--closing': closing(state, now) }) as CSSProperties;
 
 /**
  * A figure that counts up from zero when it first appears (easing out over

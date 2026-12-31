@@ -317,7 +317,13 @@ a {
   margin: auto 0 auto -0.04em; /* centred in the height the plan beside it gives; optical: pull the first digit's side bearing onto the edge */
   font-size: clamp(88px, 13.5vw, 192px);
   line-height: 1;
-  font-weight: 500;
+}
+
+/* Through a session's last ten seconds the digits grow bolder (--closing, from Digits.tsx), then relax. */
+.digits,
+.focus-digits {
+  font-weight: calc(500 + 200 * var(--closing, 0));
+  transition: font-weight 600ms ease;
 }
 
 /* Fixed slots per character (see Digits.tsx): clean glyphs, no jiggle as the seconds change. */
@@ -326,9 +332,10 @@ a {
 }
 
 .slot {
-  display: inline-block;
-  width: 0.6em;
-  text-align: center;
+  display: inline-grid;
+  justify-content: center;
+  width: calc(0.6em + 0.05em * var(--closing, 0)); /* room for the bolder digits of the last seconds */
+  transition: width 600ms ease;
 }
 
 .slot-char {
@@ -1856,7 +1863,6 @@ body.is-locked {
   margin: 0;
   font-size: clamp(88px, 24vw, 360px);
   line-height: 1;
-  font-weight: 500;
 }
 
 .focus-digits.has-hours {
@@ -3304,6 +3310,21 @@ body.is-locked {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .digits,
+  .focus-digits {
+    font-weight: 500;
+    transition: none;
+  }
+
+  .slot {
+    width: 0.6em;
+    transition: none;
+  }
+
+  .slot-colon {
+    width: 0.3em;
+  }
+
   .fill,
   .focus-level,
   .focus-dial line,
