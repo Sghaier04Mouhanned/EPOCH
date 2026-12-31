@@ -2,6 +2,7 @@
 // Focus blocks take their subject's colour (the accent when there is none).
 // Positioned HTML rather than SVG, so labels keep their size at every width.
 
+import { useLayoutEffect, useRef } from 'react';
 import type { SessionRecord } from '../engine/pomodoro';
 import type { Subject } from '../study/subjects';
 import { formatTime } from './format';
@@ -29,6 +30,8 @@ const KIND_LABEL: Record<Kind, string> = {
 const HOUR = 3_600_000;
 /** A focus block that ended this recently has just been finished: it settles into place. */
 const LANDING_MS = 3_000;
+/** The flight from the countdown's bar, once the full-screen view has closed. */
+const FLIGHT = { delay: 350, duration: 900, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' } as const;
 const MIN_SPAN = 6 * HOUR;
 /** Room one time label needs, e.g. "12:00 PM" at 12px plus air. */
 const LABEL_PX = 76;
@@ -82,6 +85,35 @@ export function DayStrip(props: {
   const shown = [...new Set([...sessions.filter((s) => s.phase === 'focus').map((s) => s.subjectId), ...(live?.isFocus ? [live.subjectId] : [])])];
   const legendSubjects = shown.map(subjectOf).filter((s): s is Subject => Boolean(s));
   const untaggedFocus = shown.some((id) => !subjectOf(id));
+  const hasLanded = (s: SessionRecord) => kindOf(s) === 'focus' && now - s.endedAt < LANDING_MS;
+
+  // The session that has just finished lifts off its part of the countdown's bar and lands on its
+  // place in the day. With no bar to leave from (a session added by hand) it settles in place (CSS).
+  const track = useRef<HTMLDivElement>(null);
+  const landing = sessions.findLast(hasLanded)?.startedAt;
+  useLayoutEffect(() => {
+    if (landing === undefined || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const block = track.current?.querySelector<HTMLElement>(`[data-start="${landing}"]`);
+    const from = document.querySelector('.cyclebar-seg.is-finishing')?.getBoundingClientRect();
+    if (!block || !from?.width) return;
+    block.style.animation = 'none'; // instead of the plain settle
+    const to = block.getBoundingClientRect();
+    const start = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+    block.style.transformOrigin = '0 0';
+    block.style.zIndex = '2';
+    const flight = block.animate(
+      [
+        { transform: start, backgroundColor: 'var(--accent)' },
+        { transform: 'none', backgroundColor: getComputedStyle(block).backgroundColor },
+      ],
+      FLIGHT,
+    );
+    flight.onfinish = () => {
+      block.style.zIndex = '';
+    };
+    return () => flight.cancel();
+  }, [landing]);
+
   const blockClass = (kind: Kind, subjectId?: string) => `block block-${kind}${subjectOf(subjectId) ? ' has-subject' : ''}`;
 
   return (
@@ -104,11 +136,12 @@ export function DayStrip(props: {
             ))}
         </figcaption>
       )}
-      <div className="strip-track">
+      <div ref={track} className="strip-track">
         {sessions.map((s) => (
           <span
             key={`${s.startedAt}-${s.phase}`}
-            className={`${blockClass(kindOf(s), s.subjectId)}${kindOf(s) === 'focus' && now - s.endedAt < LANDING_MS ? ' lands' : ''}`}
+            data-start={s.phase === 'focus' ? s.startedAt : undefined}
+            className={`${blockClass(kindOf(s), s.subjectId)}${hasLanded(s) ? ' lands' : ''}`}
             style={{ left: x(s.startedAt), width: w(s.startedAt, s.endedAt), ...subjectStyle(subjectOf(s.subjectId)) }}
             title={`${s.phase === 'focus' ? studyLabel(subjectOf(s.subjectId), s.topic, 'Focus') : KIND_LABEL.break}${s.phase === 'focus' && !s.completed ? ' (stopped early)' : ''} · ${formatTime(s.startedAt)}–${formatTime(s.endedAt)}`}
           />
