@@ -44,6 +44,45 @@ export function focusSince(sessions: SessionRecord[], subjectId: string, since: 
   return total;
 }
 
+export interface ExamRunBar {
+  focusedMs: number;
+  /** Still to come. */
+  ahead: boolean;
+}
+
+export interface ExamRun {
+  /** From the day the date was set up to the day before the exam. */
+  bars: ExamRunBar[];
+  /** 1, or a multiple of 7 when the run is too long for a bar a day. */
+  daysPerBar: number;
+  /** Days with focus time on the subject, of the days so far (today included). */
+  studiedDays: number;
+  daysSoFar: number;
+}
+
+const DAY = 86_400_000;
+/** Eight weeks: more bars than this would be too thin to read. */
+const MAX_RUN_BARS = 56;
+
+/** The run-up to an exam: focus time on its subject day by day, or week by week when it is long. */
+export function examRun(sessions: SessionRecord[], exam: UpcomingExam, now: number): ExamRun {
+  // Days are counted by rounding, so a 23 or 25 hour day still counts as one.
+  const index = (t: number) => Math.round((startOfDay(t) - exam.since) / DAY);
+  const total = Math.max(0, index(new Date(`${exam.day}T12:00:00`).getTime()));
+  const today = index(now);
+  const daysPerBar = total <= MAX_RUN_BARS ? 1 : 7 * Math.ceil(total / 7 / MAX_RUN_BARS);
+  const bars: ExamRunBar[] = Array.from({ length: Math.ceil(total / daysPerBar) }, (_, i) => ({ focusedMs: 0, ahead: i * daysPerBar > today }));
+  const studied = new Set<number>();
+  for (const s of sessions) {
+    if (s.phase !== 'focus' || s.subjectId !== exam.subject.id || s.startedAt < exam.since || s.actualMs <= 0) continue;
+    const day = index(s.startedAt);
+    studied.add(day);
+    const bar = bars[Math.floor(day / daysPerBar)];
+    if (bar) bar.focusedMs += s.actualMs;
+  }
+  return { bars, daysPerBar, studiedDays: studied.size, daysSoFar: today + 1 };
+}
+
 /** Subjects whose exam day has passed, with the date cleared (archived ones too). */
 export function pastExams(subjects: Subject[], now: number): Subject[] {
   const today = dayKey(now);

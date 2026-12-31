@@ -7,7 +7,7 @@ import { useStudy } from '../app/useStudy';
 import type { TimerSnapshot } from '../app/timerStore';
 import { dailyTotals, startOfDay, streakDays, summarizeDay } from '../stats/day';
 import { dailyBySubject } from '../stats/subjects';
-import { focusSince, upcomingExams } from '../study/exams';
+import { examRun, focusSince, upcomingExams } from '../study/exams';
 import { dayKey, isItemDone, itemFor, nextOpenItem, planProgress, topicSuggestions } from '../study/plans';
 import type { Subject } from '../study/subjects';
 import { CycleBar } from './CycleBar';
@@ -66,7 +66,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   // The two nearest exams, with the focus time put toward each since its date was set.
   const exams = upcomingExams(subjects, now)
     .slice(0, 2)
-    .map((e) => ({ ...e, focusedMs: focusSince(historyData?.recent ?? [], e.subject.id, e.since) }));
+    .map((e) => ({ ...e, focusedMs: focusSince(historyData?.recent ?? [], e.subject.id, e.since), run: examRun(historyData?.recent ?? [], e, now) }));
   const suggestions = (subjectId: string) => topicSuggestions(subjectId, historyData?.recent ?? [], studyData?.recentPlans ?? []);
   const previous = studyData?.recentPlans.at(-1);
   const yesterday = dayKey(new Date(new Date(now).setDate(new Date(now).getDate() - 1)).getTime());

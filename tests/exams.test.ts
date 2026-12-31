@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
 import { parseBackup, buildBackup } from '../src/storage/backup';
 import { DEFAULT_SETTINGS } from '../src/engine/pomodoro';
-import { byNearestExam, daysUntil, focusSince, pastExams, upcomingExams } from '../src/study/exams';
+import { byNearestExam, daysUntil, examRun, focusSince, pastExams, upcomingExams } from '../src/study/exams';
 import { isSubject, type Subject } from '../src/study/subjects';
 
 const MIN = 60_000;
@@ -58,6 +58,47 @@ describe('exam dates', () => {
       focus(at(12, 24)),
     ];
     expect(focusSince(sessions, 'math', new Date(2026, 11, 20).getTime())).toBe(50 * MIN);
+  });
+
+  describe('the run-up', () => {
+    const focus = (startedAt: number, subjectId = 'math', minutes = 25): SessionRecord => ({
+      phase: 'focus',
+      startedAt,
+      endedAt: startedAt + minutes * MIN,
+      plannedMs: 25 * MIN,
+      actualMs: minutes * MIN,
+      completed: true,
+      subjectId,
+    });
+    const [examOfMath] = upcomingExams([math], NOW);
+
+    it('has a bar a day from the date being set to the day before the exam', () => {
+      const run = examRun([focus(at(12, 19)), focus(at(12, 20, 9)), focus(at(12, 22)), focus(at(12, 22, 15)), focus(at(12, 23), 'physics'), focus(at(12, 28, 9))], examOfMath!, NOW);
+      expect(run.daysPerBar).toBe(1);
+      expect(run.bars).toHaveLength(25); // Dec 20 to Jan 13
+      expect(run.bars.slice(0, 9).map((b) => b.focusedMs / MIN)).toEqual([25, 0, 50, 0, 0, 0, 0, 0, 25]);
+      expect(run.bars.findIndex((b) => b.ahead)).toBe(9); // today isn't ahead
+      expect([run.studiedDays, run.daysSoFar]).toEqual([3, 9]);
+    });
+
+    it('goes by weeks when the exam is far off', () => {
+      const [far] = upcomingExams([subject('math', 1, { day: '2027-05-01', setAt: at(12, 20) })], NOW);
+      const run = examRun([focus(at(12, 20)), focus(at(12, 26)), focus(at(12, 27))], far!, NOW);
+      expect(run.daysPerBar).toBe(7);
+      expect(run.bars).toHaveLength(19); // 132 days
+      expect(run.bars.slice(0, 3)).toEqual([
+        { focusedMs: 50 * MIN, ahead: false },
+        { focusedMs: 25 * MIN, ahead: false },
+        { focusedMs: 0, ahead: true },
+      ]);
+      const [distant] = upcomingExams([subject('math', 1, { day: '2099-12-31', setAt: at(12, 20) })], NOW);
+      expect(examRun([], distant!, NOW).bars.length).toBeLessThanOrEqual(56);
+    });
+
+    it('is empty when the exam is on the day its date was set', () => {
+      const [now] = upcomingExams([subject('math', 1, { day: '2026-12-28', setAt: NOW })], NOW);
+      expect(examRun([focus(at(12, 28, 9))], now!, NOW)).toMatchObject({ bars: [], studiedDays: 1 });
+    });
   });
 
   it('clears dates whose day has passed, archived subjects too', () => {

@@ -7,11 +7,12 @@ import { useId, useState } from 'react';
 import type { StudyTarget } from '../engine/pomodoro';
 import type { BrowserApp } from '../app/browser';
 import { startOfDay } from '../stats/day';
-import { SOON_DAYS, type UpcomingExam } from '../study/exams';
+import { SOON_DAYS, type ExamRun, type UpcomingExam } from '../study/exams';
 import type { DayPlan, PlanItem, PlanProgress } from '../study/plans';
 import { activeSubjects, cleanTopic, MAX_TOPIC, newId, topicKey, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
 import { Rolling } from './Digits';
+import { ExamRunUp } from './ExamRunUp';
 import { formatDuration, plural } from './format';
 import { studyLabel, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
@@ -39,8 +40,8 @@ export function PlanPanel(props: {
   /** "Same as yesterday" or "Same as Mon, Dec 1". */
   previousLabel: string;
   day: string;
-  /** The nearest exams (at most two), with the focus time put toward each. */
-  exams: (UpcomingExam & { focusedMs: number })[];
+  /** The nearest exams (at most two), with the focus time put toward each and its run-up. */
+  exams: (UpcomingExam & { focusedMs: number; run: ExamRun })[];
   now: number;
 }) {
   const { app, plan, progress, target } = props;
@@ -102,6 +103,7 @@ export function PlanPanel(props: {
                   {monthDay.format(new Date(`${e.day}T12:00:00`))} ·{' '}
                   {e.focusedMs > 0 ? `${formatDuration(e.focusedMs)} studied ${since}` : 'nothing studied yet'}
                 </span>
+                <ExamRunUp run={e.run} daysLeft={e.daysLeft} />
               </li>
             );
           })}
