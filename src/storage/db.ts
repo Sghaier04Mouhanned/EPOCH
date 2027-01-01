@@ -29,6 +29,12 @@ export function epochDb(name = 'epoch'): EpochDb {
   return db;
 }
 
+/** Run writes to several of the tables as one step: if any of it can't be saved, none of it is. */
+export function inOneStep<T>(work: () => Promise<T>, name?: string): Promise<T> {
+  const db = epochDb(name);
+  return db.transaction('rw', [db.sessions, db.subjects, db.plans], work);
+}
+
 export interface SubjectRepo {
   all(): Promise<Subject[]>;
   put(subject: Subject): Promise<void>;

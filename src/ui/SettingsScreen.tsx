@@ -359,10 +359,11 @@ function Backup({ app, settings }: { app: BrowserApp; settings: Settings }) {
       return;
     }
     try {
-      // Subjects first, so sessions and plans never point at a subject that isn't there.
-      await app.subjects.putMany(parsed.subjects);
-      await app.plans.putMany(parsed.plans);
-      const { added, alreadyHere } = await importSessions(app.sessions, parsed.sessions);
+      const { added, alreadyHere } = await app.inOneStep(async () => {
+        await app.subjects.putMany(parsed.subjects);
+        await app.plans.putMany(parsed.plans);
+        return importSessions(app.sessions, parsed.sessions);
+      });
       app.store.updateSettings(parsed.settings);
       app.historyChanged();
       const parts = [

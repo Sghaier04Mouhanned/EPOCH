@@ -3,7 +3,7 @@
 
 import { ALERT_PREFS_KEY, connectAlerts, createAlertPrefs, type AlertPrefsStore } from '../alerts/browser';
 import { ACTIVE_TIMER_KEY } from '../storage/activeTimer';
-import { openPlanRepo, openSubjectRepo, type PlanRepo, type SubjectRepo } from '../storage/db';
+import { inOneStep, openPlanRepo, openSubjectRepo, type PlanRepo, type SubjectRepo } from '../storage/db';
 import { browserStorage, type KeyValueStorage } from '../storage/kv';
 import { openSessionRepo, type SessionRepo } from '../storage/sessions';
 import { SETTINGS_KEY } from '../storage/settings';
@@ -19,6 +19,8 @@ export interface BrowserApp {
   sessions: SessionRepo;
   subjects: SubjectRepo;
   plans: PlanRepo;
+  /** Run several writes to them as one: all of it is saved, or none of it. */
+  inOneStep<T>(work: () => Promise<T>): Promise<T>;
   storage: KeyValueStorage;
   alertPrefs: AlertPrefsStore;
   /** Call `listener` whenever stored data (sessions, subjects, plans) changes in this tab or another. */
@@ -47,6 +49,7 @@ export function createBrowserApp(now?: () => number): BrowserApp {
     sessions,
     subjects: openSubjectRepo(),
     plans: openPlanRepo(),
+    inOneStep: (work) => inOneStep(work),
     storage,
     alertPrefs: createAlertPrefs(storage),
     historyChanged,

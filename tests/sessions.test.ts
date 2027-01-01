@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
 import { Dexie } from 'dexie';
-import { openPlanRepo, openSubjectRepo } from '../src/storage/db';
+import { inOneStep, openPlanRepo, openSubjectRepo } from '../src/storage/db';
 import { openSessionRepo, toStored } from '../src/storage/sessions';
 
 const T0 = 1_700_000_000_000;
@@ -90,5 +90,28 @@ describe('database upgrade and the subject and plan stores', () => {
     expect((await plans.between('2026-12-08', '2026-12-09')).map((p) => p.day)).toEqual(['2026-12-08', '2026-12-09']);
     await plans.put({ day: '2026-12-08', items: [] });
     expect(await plans.get('2026-12-08')).toBeUndefined();
+  });
+
+  it('writes to several stores as one step: all of it lands, or none', async () => {
+    const name = `onestep-${++dbCount}`;
+    const sessions = openSessionRepo(name);
+    const subjects = openSubjectRepo(name);
+    const math = { id: 'm', name: 'Math', colour: 0, archived: false, createdAt: 1 };
+
+    await expect(
+      inOneStep(async () => {
+        await subjects.put(math);
+        await sessions.putMany([toStored(focus(T0)), { ...focus(T0 + 30 * MIN), id: undefined as never }]);
+      }, name),
+    ).rejects.toThrow();
+    expect([await subjects.all(), await sessions.all()]).toEqual([[], []]);
+
+    const count = await inOneStep(async () => {
+      await subjects.put(math);
+      await sessions.put(toStored(focus(T0)));
+      return (await sessions.all()).length;
+    }, name);
+    expect(count).toBe(1);
+    expect(await subjects.all()).toEqual([math]);
   });
 });
