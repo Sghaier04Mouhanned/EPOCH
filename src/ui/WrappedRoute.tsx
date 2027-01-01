@@ -7,7 +7,7 @@ import type { BrowserApp } from '../app/browser';
 import { useWrap } from '../app/useWrap';
 import type { Stored } from '../app/useStored';
 import { MIN_WRAP_EPOCHS, wrapEpochs, wrapYear } from '../stats/wrap';
-import { yearDays } from '../stats/year';
+import { yearDays, yearWeeks } from '../stats/year';
 import { closeWrapped as close } from './route';
 import { Wrapped, WrapScreen } from './Wrapped';
 import { YearRing } from './WrappedArt';
@@ -62,9 +62,12 @@ export function WrapTeaser({ data, now }: { data: Stored; now: number }) {
   // Once the year is over nothing can be added to it, so there is nothing to wait for.
   if (!ready && new Date(now).getFullYear() > year) return null;
 
+  // At this size a ring has room for about sixty rays.
+  const days = ready ? yearDays(data.sessions, year, now) : [];
+
   return (
     <section className="panel wrap-teaser" aria-labelledby="wrap-teaser-title">
-      {ready && <YearRing days={yearDays(data.sessions, year, now)} subjects={new Map(data.subjects.map((s) => [s.id, s]))} />}
+      {ready && <YearRing days={days.length > 60 ? yearWeeks(days) : days} subjects={new Map(data.subjects.map((s) => [s.id, s]))} />}
       <div>
         <h2 id="wrap-teaser-title" className="panel-title">
           {ready ? `Your ${year} Wrapped is ready` : `Your ${year} Wrapped is almost here`}

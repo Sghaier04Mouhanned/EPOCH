@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
-import { hoursOf, spread, yearDays, yearShape } from '../src/stats/year';
+import { hoursOf, spread, yearDays, yearShape, yearWeeks } from '../src/stats/year';
 
 const MIN = 60_000;
 const at = (m: number, d: number, h: number, y = 2026) => new Date(y, m, d, h).getTime();
@@ -70,5 +70,15 @@ describe('the year, drawn', () => {
     const { hours, each } = hoursOf(600 * MIN, [200 * MIN, 200 * MIN, 200 * MIN]);
     expect(hours).toBe(10);
     expect(each.reduce((a, b) => a + b)).toBe(10);
+  });
+
+  it('weeks add their days up and keep the subject that led them longest', () => {
+    const days = Array.from({ length: 9 }, (_, i) => ({ day: i, focusedMs: 10 + i, ...(i > 2 && { subjectId: i > 5 ? 'b' : 'a' }) }));
+    const weeks = yearWeeks(days);
+    expect(weeks).toEqual([
+      { day: 0, focusedMs: 91, subjectId: 'a' },
+      { day: 7, focusedMs: 35, subjectId: 'b' },
+    ]);
+    expect(yearWeeks([])).toEqual([]);
   });
 });

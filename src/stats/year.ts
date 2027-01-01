@@ -33,6 +33,19 @@ export function yearDays(sessions: SessionRecord[], year: number, now: number): 
   return days;
 }
 
+/** The same days seven at a time, for a drawing too small for each. A week's subject is the one that led its days longest. */
+export function yearWeeks(days: YearDay[]): YearDay[] {
+  const weeks: YearDay[] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    const week = days.slice(i, i + 7);
+    const led = new Map<string | undefined, number>();
+    for (const d of week) led.set(d.subjectId, (led.get(d.subjectId) ?? 0) + d.focusedMs);
+    const [subjectId] = [...led].sort((a, b) => b[1] - a[1])[0]!;
+    weeks.push({ day: week[0]!.day, focusedMs: week.reduce((sum, d) => sum + d.focusedMs, 0), ...(subjectId && { subjectId }) });
+  }
+  return weeks;
+}
+
 export interface YearShape {
   days: YearDay[];
   /** Completed epochs of the topic studied most, in step with `days`. */
