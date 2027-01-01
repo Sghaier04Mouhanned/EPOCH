@@ -29,6 +29,7 @@ import { usePresence } from './usePresence';
 
 /** The passing light over a finished focus session's part of the bar (see .cyclebar-seg.is-finishing). */
 const FINISH_MS = 1400;
+const HOUR = 3_600_000;
 /** The suggestion button's fade out once taken (see .studying-next.is-leaving). */
 const SUGGESTION_EXIT_MS = 160;
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -202,7 +203,7 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </div>
 
           <p
-            className={`digits${c.status === 'paused' ? ' is-paused' : c.status === 'running' ? ' is-running' : ''}${windUp.winding ? ' is-winding' : ''}`}
+            className={`digits${windUp.shown >= HOUR ? ' has-hours' : ''}${c.status === 'paused' ? ' is-paused' : c.status === 'running' ? ' is-running' : ''}${windUp.winding ? ' is-winding' : ''}`}
             role="timer"
             aria-live="off"
             aria-label={formatCountdown(left)}

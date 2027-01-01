@@ -324,6 +324,11 @@ h1:focus-visible {
   line-height: 1;
 }
 
+/* An hour or more takes two more digits and a colon. */
+.digits.has-hours {
+  font-size: clamp(64px, 13.5vw, 176px);
+}
+
 /* Through a session's last ten seconds the digits grow bolder (--closing, from Digits.tsx), then relax. */
 .digits,
 .focus-digits {
@@ -2726,6 +2731,7 @@ body.is-locked {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .subject-bar-track,
@@ -3383,6 +3389,10 @@ body.is-locked {
     font-size: clamp(72px, 24vw, 104px);
   }
 
+  .digits.has-hours {
+    font-size: clamp(56px, 21vw, 92px);
+  }
+
   .btn {
     height: 44px;
   }
@@ -3463,6 +3473,19 @@ body.is-locked {
   .session-time {
     grid-area: time;
     font-size: 13px;
+  }
+}
+
+/* The narrowest phones: what is next takes its clock times on a line of their own. */
+@media (max-width: 374px) {
+  .upnext .row-card {
+    grid-template-columns: 8px minmax(0, 1fr);
+    row-gap: 2px;
+    padding-block: 10px;
+  }
+
+  .upnext .row-time {
+    grid-column: 2;
   }
 }
 

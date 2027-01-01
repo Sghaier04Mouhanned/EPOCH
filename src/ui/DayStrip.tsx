@@ -61,8 +61,9 @@ export function axisRange(sessions: SessionRecord[], now: number, live: LiveBloc
   const dayEnd = dayStart + 24 * HOUR;
   const starts = [now, ...sessions.map((s) => s.startedAt), ...(live ? [live.startedAt] : [])];
   const ends = [now, ...sessions.map((s) => s.endedAt), ...(live ? [live.endsAt] : [])];
-  let from = Math.max(dayStart, Math.floor(Math.min(...starts) / HOUR) * HOUR);
-  let to = Math.min(dayEnd, Math.ceil(Math.max(...ends) / HOUR) * HOUR);
+  // Hours are counted from midnight, so they stay whole in time zones half an hour off the rest.
+  let from = Math.max(dayStart, dayStart + Math.floor((Math.min(...starts) - dayStart) / HOUR) * HOUR);
+  let to = Math.min(dayEnd, dayStart + Math.ceil((Math.max(...ends) - dayStart) / HOUR) * HOUR);
   if (to - from < MIN_SPAN) {
     to = Math.min(dayEnd, from + MIN_SPAN);
     from = Math.max(dayStart, to - MIN_SPAN);

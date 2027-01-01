@@ -58,6 +58,8 @@ export function DayColumns({ totals, average, label, split }: { totals: DayTotal
   const every = Math.ceil(totals.length / Math.min(MAX_DATE_LABELS, fit));
   const name = (t: DayTotal, i: number) =>
     i === last ? 'Today' : byWeekday ? weekday.format(t.day) : shortDate.format(t.day);
+  // Too narrow for "Today" beside yesterday's name: today is the bright one.
+  const tight = byWeekday && width > 0 && (width - 44) / totals.length < 36;
   const subjectOf = (part: DayPart) => (part.subjectId ? split?.subjects.get(part.subjectId) : undefined);
   const describe = (t: DayTotal, i: number) => {
     const parts = split?.on ? (split.parts[i] ?? []) : [];
@@ -103,7 +105,7 @@ export function DayColumns({ totals, average, label, split }: { totals: DayTotal
       <div className="week-days" style={{ gridTemplateColumns: `repeat(${totals.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {totals.map((t, i) => (
           <span key={t.day} className={i === last ? 'is-today' : undefined}>
-            {byWeekday || (last - i) % every === 0 ? name(t, i) : ''}
+            {tight ? weekday.format(t.day) : byWeekday || (last - i) % every === 0 ? name(t, i) : ''}
           </span>
         ))}
       </div>
