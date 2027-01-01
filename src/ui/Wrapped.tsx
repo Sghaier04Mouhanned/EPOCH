@@ -287,14 +287,10 @@ export function Wrapped(props: { wrap: WrapData; subjects: Subject[]; now: numbe
   const prev = () => setIndex((i) => Math.max(0, i - 1));
 
   useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // No focus ring for this programmatic move (opening by mouse should not leave one).
     closeRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     document.body.classList.add('is-locked');
-    return () => {
-      document.body.classList.remove('is-locked');
-      previous?.focus({ preventScroll: true });
-    };
+    return () => document.body.classList.remove('is-locked');
   }, []);
 
   useEffect(() => {

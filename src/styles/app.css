@@ -157,6 +157,11 @@ a {
   border-radius: 6px;
 }
 
+/* A heading takes the keyboard when its screen opens (route.ts); it is a place, not a control. */
+h1:focus-visible {
+  outline: none;
+}
+
 /* ---- Top bar: wordmark, three destinations, active by brightness ---- */
 
 .topbar {

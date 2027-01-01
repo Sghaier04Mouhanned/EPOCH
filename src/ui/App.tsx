@@ -1,71 +1,39 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { elapsedMs, remainingMs } from '../engine/countdown';
 import type { BrowserApp } from '../app/browser';
 import { useTimer } from '../app/useTimer';
 import { FOCUS_EXIT_MS, FocusOverlay, isFocusRunning } from './FocusOverlay';
 import { usePresence } from './usePresence';
 import { PHASE_LABEL, formatCountdown } from './format';
+import { useRoute, type Screen } from './route';
 import { SettingsScreen } from './SettingsScreen';
 import { StatsScreen } from './StatsScreen';
 import { TimerScreen } from './TimerScreen';
 import { useWidth } from './useWidth';
 import { WrappedRoute } from './WrappedRoute';
 
-type Route = 'timer' | 'stats' | 'settings' | 'wrapped';
-
-const ROUTES: { id: Route; label: string; href: string }[] = [
+const SCREENS: { id: Screen; label: string; href: string }[] = [
   { id: 'timer', label: 'Timer', href: '#/' },
   { id: 'stats', label: 'Stats', href: '#/stats' },
   { id: 'settings', label: 'Settings', href: '#/settings' },
 ];
 
-function readRoute(): Route {
-  const hash = location.hash.replace(/^#\/?/, '');
-  return hash === 'stats' || hash === 'settings' || hash === 'wrapped' ? hash : 'timer';
-}
-
-function useRoute(): Route {
-  return useSyncExternalStore((cb) => {
-    let shown = readRoute();
-    // A new screen crossfades in a view transition: the old one fades out as the new one fades up
-    // (CSS under data-transition="screen"). Wrapped has its own entrance, so it switches plainly.
-    const onHash = () => {
-      const next = readRoute();
-      const plain =
-        next === shown ||
-        next === 'wrapped' ||
-        shown === 'wrapped' ||
-        typeof document.startViewTransition !== 'function' ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches;
-      shown = next;
-      if (plain) return cb();
-      const root = document.documentElement;
-      root.dataset.transition = 'screen';
-      document.startViewTransition(() => flushSync(cb)).finished.finally(() => delete root.dataset.transition);
-    };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, readRoute);
-}
-
 export function App({ app }: { app: BrowserApp }) {
   const snapshot = useTimer(app.store);
-  const route = useRoute();
+  const { screen, wrapped } = useRoute();
   const { state, now } = snapshot;
 
-  // The tab title carries the countdown, so it can be read from another tab.
+  // The tab title carries the countdown, so it can be read from another tab. At rest it names the screen.
+  const place = wrapped ? 'Wrapped' : SCREENS.find((s) => s.id === screen)?.label;
   useEffect(() => {
     document.title =
       state.countdown.status === 'idle'
-        ? 'Epoch'
+        ? `${place} · Epoch`
         : `${formatCountdown(remainingMs(state.countdown, now))} · ${PHASE_LABEL[state.phase]} · Epoch`;
-  }, [state, now]);
+  }, [state, now, place]);
 
   const focusRunning = isFocusRunning(state);
   const overlay = usePresence(focusRunning, FOCUS_EXIT_MS);
-  // Wrapped opens over Stats, which stays the screen (and the tab) underneath.
-  const screen = route === 'wrapped' ? 'stats' : route;
 
   // The underline under the current tab, which slides to a new one (placed again if the links' widths change).
   const [nav, navWidth] = useWidth<HTMLElement>();
@@ -77,9 +45,9 @@ export function App({ app }: { app: BrowserApp }) {
 
   return (
     <>
-      {route === 'wrapped' && !focusRunning && <WrappedRoute app={app} now={now} />}
+      {wrapped && !focusRunning && <WrappedRoute app={app} now={now} />}
       {overlay.mounted && <FocusOverlay store={app.store} state={state} now={now} leaving={overlay.leaving} />}
-      <header className={focusRunning || route === 'wrapped' ? 'topbar is-behind' : 'topbar'} inert={focusRunning || route === 'wrapped'}>
+      <header className={focusRunning || wrapped ? 'topbar is-behind' : 'topbar'} inert={focusRunning || wrapped}>
         <div className="topbar-inner">
           <a className="wordmark" href="#/">
             <Mark
@@ -89,9 +57,9 @@ export function App({ app }: { app: BrowserApp }) {
             Epoch
           </a>
           <nav ref={nav} aria-label="Main">
-            {ROUTES.map((r) => (
-              <a key={r.id} href={r.href} aria-current={screen === r.id ? 'page' : undefined}>
-                {r.label}
+            {SCREENS.map((s) => (
+              <a key={s.id} href={s.href} aria-current={screen === s.id ? 'page' : undefined}>
+                {s.label}
               </a>
             ))}
             {underline && (
@@ -104,7 +72,7 @@ export function App({ app }: { app: BrowserApp }) {
           </nav>
         </div>
       </header>
-      <main className={focusRunning || route === 'wrapped' ? 'canvas is-behind' : 'canvas'} inert={focusRunning || route === 'wrapped'}>
+      <main className={focusRunning || wrapped ? 'canvas is-behind' : 'canvas'} inert={focusRunning || wrapped}>
         {/* A new screen rises into place. */}
         <div key={screen} className="screen">
           {screen === 'timer' && <TimerScreen app={app} snapshot={snapshot} />}

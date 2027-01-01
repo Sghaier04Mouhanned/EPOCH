@@ -67,14 +67,15 @@ export function FocusOverlay(props: { store: TimerStore; state: PomodoroState; n
   }, [leaving]);
 
   // Take focus and stop the page behind from scrolling; give both back on the way out.
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    opener.current ??= document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // No focus ring for this programmatic move (a mouse click on Start should not leave one).
     pause.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     document.body.classList.add('is-locked');
     return () => {
       document.body.classList.remove('is-locked');
-      previous?.focus({ preventScroll: true });
+      opener.current?.focus({ preventScroll: true });
     };
   }, []);
 

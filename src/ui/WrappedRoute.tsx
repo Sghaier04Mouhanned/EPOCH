@@ -6,11 +6,8 @@
 import type { BrowserApp } from '../app/browser';
 import { useWrap } from '../app/useWrap';
 import { MIN_WRAP_EPOCHS, WRAP_OPENS_DAY, wrapYear } from '../stats/wrap';
+import { closeWrapped as close } from './route';
 import { Wrapped } from './Wrapped';
-
-const close = () => {
-  location.hash = '#/stats';
-};
 
 // Focus Close on open without the keyboard ring, as the story does; Tab still shows it.
 const focusQuietly = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
