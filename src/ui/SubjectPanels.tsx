@@ -13,6 +13,9 @@ export function BySubjectPanel(props: { rows: SubjectTime[]; subjects: Map<strin
   const { rows, subjects } = props;
   const total = rows.reduce((sum, r) => sum + r.focusedMs, 0);
   const max = Math.max(0, ...rows.map((r) => r.focusedMs));
+  // Shared out from the total shown above, so the rows add up to it.
+  const minutes = shareOut(rows.map((r) => r.focusedMs), Math.floor(total / 60_000));
+  const shares = shareOut(rows.map((r) => r.focusedMs), 100);
   const tagged = rows.some((r) => r.subjectId);
 
   return (

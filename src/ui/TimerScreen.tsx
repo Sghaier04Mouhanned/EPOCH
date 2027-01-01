@@ -5,7 +5,7 @@ import type { BrowserApp } from '../app/browser';
 import { useDaySessions, type DayHistory, type Loadable } from '../app/useDaySessions';
 import { useStudy } from '../app/useStudy';
 import type { TimerSnapshot } from '../app/timerStore';
-import { dailyTotals, startOfDay, streakDays, summarizeDay } from '../stats/day';
+import { dailyTotals, liveFocus, startOfDay, streakDays, summarizeDay } from '../stats/day';
 import { dailyBySubject } from '../stats/subjects';
 import { examRun, focusSince, upcomingExams } from '../study/exams';
 import { dayKey, isItemDone, itemFor, nextOpenItem, planProgress, topicSuggestions } from '../study/plans';
@@ -314,19 +314,19 @@ function HistoryPanels(props: {
           isFocus: state.phase === 'focus',
           subjectId: state.target?.subjectId,
         };
-  const liveFocusMs = state.phase === 'focus' && c.status !== 'idle' ? elapsedMs(c, now) : 0;
+  const focusNow = liveFocus(state, now);
 
   const data = history.status === 'ready' ? history.data : history.status === 'error' ? history.lastGood : undefined;
   const today = data?.today ?? [];
   // One variable for today's focus time: the figure, today's column and the week total all read it.
-  const summary = summarizeDay(today, liveFocusMs);
+  const summary = summarizeDay(today, focusNow.focusedMs);
   const streak = data ? streakDays(data.recent, now) : 0;
   const week = dailyTotals(data?.recent ?? [], now, 7, summary.focusedMs);
   const weekTotal = week.reduce((sum, d) => sum + d.focusedMs, 0);
   const weekParts = dailyBySubject(
     data?.recent ?? [],
     week.map((d) => d.day),
-    { subjectId: state.target?.subjectId, focusedMs: liveFocusMs },
+    focusNow,
   );
   const weekSplit = useSyncExternalStore(weekViewStore.subscribe, weekViewStore.get) === 'subject';
   // The legend, no subject last.

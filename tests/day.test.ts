@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
-import { addDays, dailyTotals, startOfDay, streakDays, summarizeDay } from '../src/stats/day';
+import type { PomodoroState } from '../src/engine/pomodoro';
+import { addDays, dailyTotals, liveFocus, startOfDay, streakDays, summarizeDay } from '../src/stats/day';
 
 const MIN = 60_000;
 const at = (y: number, m: number, d: number, h = 10, min = 0) => new Date(y, m - 1, d, h, min).getTime();
@@ -16,6 +17,31 @@ describe('days', () => {
     expect(addDays(t, -1)).toBe(at(2026, 10, 23, 0));
     // Across the end of daylight saving time (a 25-hour day in many zones).
     expect(addDays(at(2026, 10, 24), 2)).toBe(at(2026, 10, 26, 0));
+  });
+});
+
+describe('liveFocus', () => {
+  const startedAt = at(2026, 10, 24, 23, 50);
+  const running: PomodoroState = {
+    phase: 'focus',
+    completedInCycle: 0,
+    countdown: { status: 'running', durationMs: 25 * MIN, startedAt, endsAt: startedAt + 25 * MIN },
+    target: { subjectId: 'm', topic: 'Limits' },
+  };
+
+  it('is the time counted down so far, with what is being studied', () => {
+    expect(liveFocus(running, startedAt + 6 * MIN)).toEqual({ focusedMs: 6 * MIN, subjectId: 'm', topic: 'Limits' });
+  });
+
+  it('adds nothing to the day after the one it started on', () => {
+    expect(liveFocus(running, startedAt + 20 * MIN)).toEqual({ focusedMs: 0 });
+  });
+
+  it('counts a paused session, and no break or stopped timer', () => {
+    const paused: PomodoroState = { ...running, countdown: { status: 'paused', durationMs: 25 * MIN, startedAt, remainingMs: 15 * MIN } };
+    expect(liveFocus(paused, startedAt + 9 * MIN).focusedMs).toBe(10 * MIN);
+    expect(liveFocus({ ...running, phase: 'shortBreak' }, startedAt + MIN)).toEqual({ focusedMs: 0 });
+    expect(liveFocus({ ...running, countdown: { status: 'idle', durationMs: 25 * MIN } }, startedAt)).toEqual({ focusedMs: 0 });
   });
 });
 

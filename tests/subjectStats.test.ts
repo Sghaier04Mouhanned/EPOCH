@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/engine/pomodoro';
-import { dailyBySubject, planVsReality, timeBySubject } from '../src/stats/subjects';
+import { dailyBySubject, planVsReality, shareOut, timeBySubject } from '../src/stats/subjects';
 import type { DayPlan } from '../src/study/plans';
 
 const MIN = 60_000;
@@ -45,6 +45,28 @@ describe('timeBySubject', () => {
   it('ignores breaks and is empty with no sessions', () => {
     const brk: SessionRecord = { ...focus(1, 'm'), phase: 'shortBreak' };
     expect(timeBySubject([brk])).toEqual([]);
+  });
+});
+
+describe('timeBySubject with a session on the timer', () => {
+  it('counts its time under its subject and topic, but not as an epoch', () => {
+    const rows = timeBySubject([focus(1, 'm', 'Limits')], { subjectId: 'm', topic: 'limits', focusedMs: 5 * MIN });
+    expect(rows).toEqual([{ subjectId: 'm', focusedMs: 30 * MIN, epochs: 1, topics: [{ topic: 'Limits', focusedMs: 30 * MIN }] }]);
+    expect(timeBySubject([], { focusedMs: 0 })).toEqual([]);
+    expect(timeBySubject([], { focusedMs: MIN })).toEqual([{ focusedMs: MIN, epochs: 0, topics: [] }]);
+  });
+});
+
+describe('shareOut', () => {
+  it('rounds so the parts add up to the whole, the largest remainders first', () => {
+    expect(shareOut([1, 1, 1], 100)).toEqual([34, 33, 33]);
+    expect(shareOut([20.6, 19.7, 9.9, 8.8], 59)).toEqual([20, 20, 10, 9]);
+    expect(shareOut([5, 0, 95], 100)).toEqual([5, 0, 95]);
+  });
+
+  it('is all zeros when there is nothing to share', () => {
+    expect(shareOut([0, 0], 100)).toEqual([0, 0]);
+    expect(shareOut([], 100)).toEqual([]);
   });
 });
 

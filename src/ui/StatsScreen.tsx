@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { elapsedMs } from '../engine/countdown';
 import type { BrowserApp } from '../app/browser';
 import type { TimerSnapshot } from '../app/timerStore';
 import { useAllSessions } from '../app/useAllSessions';
 import { useStudy } from '../app/useStudy';
-import { addDays, startOfDay, summarizeDay } from '../stats/day';
+import { addDays, liveFocus, startOfDay, summarizeDay } from '../stats/day';
 import { computeRange, type RangeStats } from '../stats/range';
 import { planVsReality, timeBySubject } from '../stats/subjects';
 import { dayKey } from '../study/plans';
@@ -50,10 +49,9 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   const sessions = history.status === 'ready' ? history.data : history.status === 'error' ? (history.lastGood ?? []) : [];
   const loaded = history.status !== 'loading';
   // Today's figure is the same one the Timer screen shows, running session included.
-  const c = state.countdown;
-  const liveFocusMs = state.phase === 'focus' && c.status !== 'idle' ? elapsedMs(c, now) : 0;
+  const live = liveFocus(state, now);
   const today = sessions.filter((s) => s.startedAt >= startOfDay(now));
-  const stats = computeRange(sessions, now, range, summarizeDay(today, liveFocusMs).focusedMs);
+  const stats = computeRange(sessions, now, range, summarizeDay(today, live.focusedMs).focusedMs);
   const rangeLabel = `in the last ${range} days`;
 
   // Subjects and plans over the same days as everything else on the screen.
@@ -138,7 +136,7 @@ export function StatsScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
           </dl>
         </section>
 
-        <BySubjectPanel rows={timeBySubject(inRange)} subjects={subjects} rangeLabel={rangeLabel} loaded={loaded && study.status !== 'loading'} />
+        <BySubjectPanel rows={timeBySubject(inRange, live)} subjects={subjects} rangeLabel={rangeLabel} loaded={loaded && study.status !== 'loading'} />
         <PlanRealityPanel
           reality={planVsReality(plans, inRange)}
           subjects={subjects}

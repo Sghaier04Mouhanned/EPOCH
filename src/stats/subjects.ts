@@ -2,7 +2,7 @@
 // rest of src/stats: every figure comes from the session and plan lists.
 
 import type { SessionRecord } from '../engine/pomodoro';
-import { startOfDay } from './day';
+import { startOfDay, type LiveFocus } from './day';
 import { dayKey, planProgress, type DayPlan } from '../study/plans';
 import { cleanTopic, topicKey } from '../study/subjects';
 
@@ -21,23 +21,28 @@ export interface SubjectTime {
   topics: TopicTime[];
 }
 
-/** Focus time per subject, most time first, with each subject's topics. Untagged focus comes last. */
-export function timeBySubject(sessions: SessionRecord[]): SubjectTime[] {
+/**
+ * Focus time per subject, most time first, with each subject's topics.
+ * Untagged focus comes last. `live` is the focus session on the timer now:
+ * its time counts, but it is no epoch yet.
+ */
+export function timeBySubject(sessions: SessionRecord[], live?: LiveFocus): SubjectTime[] {
   const bySubject = new Map<string | undefined, { focusedMs: number; epochs: number; topics: Map<string, TopicTime> }>();
-  for (const s of sessions) {
-    if (s.phase !== 'focus') continue;
-    const entry = bySubject.get(s.subjectId) ?? { focusedMs: 0, epochs: 0, topics: new Map() };
-    entry.focusedMs += s.actualMs;
-    if (s.completed) entry.epochs += 1;
-    const topic = cleanTopic(s.topic);
+  const add = (subjectId: string | undefined, named: string | undefined, ms: number, epochs: number) => {
+    const entry = bySubject.get(subjectId) ?? { focusedMs: 0, epochs: 0, topics: new Map() };
+    entry.focusedMs += ms;
+    entry.epochs += epochs;
+    const topic = cleanTopic(named);
     if (topic) {
       const key = topicKey(topic);
       const t = entry.topics.get(key) ?? { topic, focusedMs: 0 };
-      t.focusedMs += s.actualMs;
+      t.focusedMs += ms;
       entry.topics.set(key, t);
     }
-    bySubject.set(s.subjectId, entry);
-  }
+    bySubject.set(subjectId, entry);
+  };
+  for (const s of sessions) if (s.phase === 'focus') add(s.subjectId, s.topic, s.actualMs, s.completed ? 1 : 0);
+  if (live && live.focusedMs > 0) add(live.subjectId, live.topic, live.focusedMs, 0);
   return [...bySubject.entries()]
     .map(([subjectId, e]) => {
       const out: SubjectTime = {
@@ -49,6 +54,22 @@ export function timeBySubject(sessions: SessionRecord[]): SubjectTime[] {
       return out;
     })
     .sort((a, b) => (a.subjectId ? 0 : 1) - (b.subjectId ? 0 : 1) || b.focusedMs - a.focusedMs);
+}
+
+/**
+ * Whole numbers that add up to `whole`, in proportion to `parts`: each is
+ * rounded down, then the ones left over go to the largest remainders. So
+ * rows shown in minutes or per cent add up to the total shown beside them.
+ */
+export function shareOut(parts: number[], whole: number): number[] {
+  const sum = parts.reduce((a, b) => a + b, 0);
+  if (sum <= 0) return parts.map(() => 0);
+  const exact = parts.map((p) => (p / sum) * whole);
+  const out = exact.map(Math.floor);
+  const left = whole - out.reduce((a, b) => a + b, 0);
+  const order = exact.map((x, i) => [x - out[i]!, i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, i] of order.slice(0, left)) out[i]! += 1;
+  return out;
 }
 
 export interface DayPart {

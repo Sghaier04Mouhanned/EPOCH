@@ -1,7 +1,8 @@
 // Day-level figures: today's focus total, completed sessions and the streak.
 // Days are local calendar days, so a session at 23:50 counts for that evening.
 
-import type { SessionRecord } from '../engine/pomodoro';
+import { elapsedMs } from '../engine/countdown';
+import type { PomodoroState, SessionRecord, StudyTarget } from '../engine/pomodoro';
 
 export function startOfDay(t: number): number {
   const d = new Date(t);
@@ -14,6 +15,21 @@ export function addDays(t: number, days: number): number {
   const d = new Date(startOfDay(t));
   d.setDate(d.getDate() + days);
   return d.getTime();
+}
+
+export interface LiveFocus extends Partial<StudyTarget> {
+  focusedMs: number;
+}
+
+/**
+ * The focus session on the timer now, as far as it has got. Like any session
+ * it belongs to the day it started, so one begun before midnight adds nothing
+ * to today: it lands on yesterday once it ends.
+ */
+export function liveFocus(state: PomodoroState, now: number): LiveFocus {
+  const c = state.countdown;
+  if (state.phase !== 'focus' || c.status === 'idle' || c.startedAt < startOfDay(now)) return { focusedMs: 0 };
+  return { ...state.target, focusedMs: elapsedMs(c, now) };
 }
 
 export interface DaySummary {
