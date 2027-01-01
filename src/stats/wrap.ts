@@ -53,6 +53,11 @@ export function wrapYear(now: number): number | undefined {
   return undefined;
 }
 
+/** Completed focus epochs that started in `year`. */
+export function wrapEpochs(sessions: SessionRecord[], year: number): number {
+  return sessions.filter((s) => s.phase === 'focus' && s.completed && new Date(s.startedAt).getFullYear() === year).length;
+}
+
 export function computeWrap(
   allSessions: SessionRecord[],
   allPlans: DayPlan[],

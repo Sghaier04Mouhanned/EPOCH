@@ -5,7 +5,8 @@
 
 import type { BrowserApp } from '../app/browser';
 import { useWrap } from '../app/useWrap';
-import { MIN_WRAP_EPOCHS, WRAP_OPENS_DAY, wrapYear } from '../stats/wrap';
+import type { Stored } from '../app/useStored';
+import { MIN_WRAP_EPOCHS, WRAP_OPENS_DAY, wrapEpochs, wrapYear } from '../stats/wrap';
 import { closeWrapped as close } from './route';
 import { Wrapped } from './Wrapped';
 
@@ -56,22 +57,24 @@ export function WrappedRoute({ app, now }: { app: BrowserApp; now: number }) {
 }
 
 /** The Stats card for Wrapped, shown from 27 December through January only. */
-export function WrapTeaser({ app, now }: { app: BrowserApp; now: number }) {
+export function WrapTeaser({ data, now }: { data: Stored; now: number }) {
   const year = wrapYear(now);
-  const result = useWrap(app, year ?? new Date(now).getFullYear(), now);
-  if (year === undefined || result.status !== 'ready') return null;
-  const ready = Boolean(result.data.wrap);
+  if (year === undefined) return null;
+  const epochs = wrapEpochs(data.sessions, year);
+  const ready = epochs >= MIN_WRAP_EPOCHS;
+  // Once the year is over nothing can be added to it, so there is nothing to wait for.
+  if (!ready && new Date(now).getFullYear() > year) return null;
 
   return (
     <section className="panel wrap-teaser" aria-labelledby="wrap-teaser-title">
       <div>
         <h2 id="wrap-teaser-title" className="panel-title">
-          {ready ? `Your ${year} Wrapped is ready` : `Your ${year} Wrapped is on its way`}
+          {ready ? `Your ${year} Wrapped is ready` : `Your ${year} Wrapped is almost here`}
         </h2>
         <p className="wrap-teaser-text">
           {ready
-            ? 'Your year in focus: top subjects, your golden hour, your study personality. Only you can see it.'
-            : `It opens after ${MIN_WRAP_EPOCHS} completed epochs this year. You have ${result.data.epochs}.`}
+            ? `${epochs} epochs, told as a story. Only you can see it.`
+            : `It opens at ${MIN_WRAP_EPOCHS} finished epochs. You have ${epochs}, with the year still running.`}
         </p>
       </div>
       {ready && (

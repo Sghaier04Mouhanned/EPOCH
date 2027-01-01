@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { computeWrap, type WrapData } from '../stats/wrap';
+import { computeWrap, wrapEpochs, type WrapData } from '../stats/wrap';
 import type { Subject } from '../study/subjects';
 import type { BrowserApp } from './browser';
 import type { Loadable } from './useDaySessions';
@@ -31,12 +31,7 @@ export function useWrap(app: BrowserApp, year: number, now: number): Loadable<Wr
         await app.store.flush();
         const [sessions, plans, subjects] = await Promise.all([app.sessions.all(), app.plans.all(), app.subjects.all()]);
         if (cancelled) return;
-        const at = nowRef.current;
-        const from = new Date(year, 0, 1).getTime();
-        const epochs = sessions.filter(
-          (s) => s.phase === 'focus' && s.completed && s.startedAt >= from && s.startedAt < new Date(year + 1, 0, 1).getTime(),
-        ).length;
-        setResult({ status: 'ready', data: { wrap: computeWrap(sessions, plans, subjects, year, at), epochs, subjects } });
+        setResult({ status: 'ready', data: { wrap: computeWrap(sessions, plans, subjects, year, nowRef.current), epochs: wrapEpochs(sessions, year), subjects } });
       } catch {
         if (!cancelled) setResult({ status: 'error' });
       }

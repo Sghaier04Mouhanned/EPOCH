@@ -16,12 +16,12 @@ export function formatCountdown(ms: number): string {
   return h > 0 ? `${h}:${mmss}` : mmss;
 }
 
-/** Whole minutes as "25 m" or "1 h 05 m". Zero is "0 m". */
+/** Whole minutes as "25 m" or "1 h 05 m", in one piece (its spaces don't wrap). Zero is "0 m". */
 export function formatDuration(ms: number): string {
   const minutes = Math.floor(Math.max(0, ms) / 60_000);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h > 0 ? `${h} h ${String(m).padStart(2, '0')} m` : `${m} m`;
+  return h > 0 ? `${h}\u00a0h\u00a0${String(m).padStart(2, '0')}\u00a0m` : `${m}\u00a0m`;
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });

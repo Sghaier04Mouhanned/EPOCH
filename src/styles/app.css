@@ -526,6 +526,12 @@ h1:focus-visible {
     transform 80ms ease;
 }
 
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .btn:active {
   transform: scale(0.97);
 }
@@ -731,6 +737,7 @@ h1:focus-visible {
 
 .unit {
   font-size: 14px;
+  line-height: 1; /* it never makes its line taller than the figure's */
   letter-spacing: 0;
   color: var(--muted);
 }
@@ -1179,6 +1186,82 @@ button.session:focus-visible {
 
 .week-area {
   position: relative;
+  border-radius: 4px;
+  touch-action: pan-y;
+}
+
+/* The day being read stands out, the others step back. */
+.week-bars li {
+  transition: opacity 160ms ease;
+}
+
+.week-area.is-reading .week-bars li:not(.is-read) {
+  opacity: 0.4;
+}
+
+/* The longest day's time, above its column and never past the plot's sides. */
+.bar-label {
+  position: absolute;
+  left: 0;
+  margin: 0 0 4px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The readout beside a column (place and width from DayColumns.tsx): its time, the day, then each subject's part. */
+.chart-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-row);
+  background: var(--raised-2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.chart-tip[hidden] {
+  display: none;
+}
+
+.chart-tip b {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.chart-tip ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.chart-tip li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-tip li span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-tip li span:last-child {
+  color: var(--text);
 }
 
 .gridline {
@@ -1226,21 +1309,31 @@ button.session:focus-visible {
   gap: 0;
   overflow: hidden;
   transition:
-    gap 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 420ms ease;
-  transition-delay: calc(var(--i, 0) * 40ms);
+    gap 420ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait),
+    background-color 420ms ease var(--wait);
+  --wait: calc(var(--i, 0) * 40ms);
 }
 
 .week .bar-part {
   flex: 1 1 0;
   min-height: 0;
   opacity: 0;
-  transition: opacity 420ms ease;
-  transition-delay: inherit;
 }
 
 .bar-part {
-  background: var(--subject, var(--faint));
+  background: var(--subject, var(--accent));
+}
+
+/* Following one subject (Stats): it drops to the baseline, and the rest of each day goes grey. */
+.week .bar-part {
+  transition:
+    opacity 420ms ease var(--wait, 0ms),
+    background-color 260ms ease;
+}
+
+.week .bar-part.is-rest {
+  order: 1;
+  background: var(--bar);
 }
 
 .week.is-split .bar {
@@ -1278,10 +1371,9 @@ button.session:focus-visible {
   }
 }
 
-.draws-in .barlist-track span,
-.draws-in .subject-bar-track span,
+.draws-in .pick-fill,
 .draws-in .plan-bar-track span,
-.draws-in .completion .fill {
+.draws-in .track .fill {
   transform-origin: left;
   animation: bar-fill 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms backwards;
 }
@@ -1303,18 +1395,18 @@ button.session:focus-visible {
   text-align: center;
 }
 
-/* Labels wider than their column overflow evenly; the end ones overflow inwards. */
+/* Date labels are wider than their column: they overflow evenly, and the end ones inwards. */
 .week-days span {
   display: flex;
   justify-content: center;
   white-space: nowrap;
 }
 
-.week-days span:first-child {
+.week-days.is-dates span:first-child {
   justify-content: flex-start;
 }
 
-.week-days span:last-child {
+.week-days.is-dates span:last-child {
   justify-content: flex-end;
 }
 
@@ -1355,12 +1447,20 @@ button.session:focus-visible {
   grid-column: span 4;
 }
 
+.span-12 {
+  grid-column: span 12;
+}
+
 .reference {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px dashed var(--muted);
+  border-top: 1.5px dashed var(--muted);
   pointer-events: none;
+}
+
+.swatch-rest {
+  background: var(--bar);
 }
 
 .swatch-reference {
@@ -1421,27 +1521,65 @@ button.session:focus-visible {
   transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.kpis {
+/* One panel: the period's totals, then its days beside the subjects they went to. */
+.stats-main {
   grid-column: span 12;
+}
+
+.stats-main.is-loading {
+  min-height: 468px; /* the panel's usual height, so nothing moves when the history arrives */
 }
 
 .figures-kpi {
   margin: 0;
 }
 
-.kpi-note {
-  margin: 4px 0 0;
+.figures-kpi .kpi-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+  color: var(--faint);
+  white-space: normal;
+}
+
+.stats-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 32px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.stats-split.is-whole {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stats-split .week-plot {
+  min-height: 216px;
+}
+
+.split-hint {
+  margin: 16px 0 0;
+  color: var(--muted);
+}
+
+.chart-panel .panel-title {
+  flex: none;
+}
+
+/* What the chart's marks stand for, in one line beside its name. */
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 12px;
 }
 
 /* The comparison fades in once the figures above it have counted up (CountUp, 800 ms). */
 .draws-in .kpi-note {
   animation: fade-in 260ms ease-out 700ms backwards;
-}
-
-.delta {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--faint);
 }
 
 .positive {
@@ -1466,84 +1604,88 @@ button.session:focus-visible {
   cursor: pointer;
 }
 
-.barlist {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
+/* ---- Stats: when the focus falls ---- */
+
+.hours-panel {
+  --heat: var(--subject, var(--accent));
+  display: flex;
+  flex-direction: column;
 }
 
-.barlist li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 6px;
+.hours-reading {
+  margin: 0;
+  text-align: right;
 }
 
-.barlist-label {
-  color: var(--muted);
-}
-
-.barlist .is-best .barlist-label {
+.hours-reading b {
+  font-weight: 500;
   color: var(--text);
 }
 
-.barlist-track {
-  grid-column: 1 / -1;
-  height: 4px;
-}
-
-.barlist-track span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--bar);
-}
-
-.barlist .is-best .barlist-track span {
-  background: var(--accent);
-}
-
-.heatmap {
-  margin: 20px 0 0;
-}
-
+/* The rows share the height the plan beside them gives. */
 .heat-grid {
+  flex: 1;
   display: grid;
+  grid-template-rows: repeat(7, minmax(22px, 1fr)) auto;
+  max-height: 320px;
   gap: 3px;
+  margin-top: 20px;
+  border-radius: 4px;
+  touch-action: pan-y;
 }
 
 .heat-row {
   display: contents;
 }
 
-.heat-day {
+.heat-day,
+.heat-average {
+  align-self: center;
   font-size: 12px;
-  line-height: 22px;
+  line-height: 16px;
   color: var(--faint);
+  white-space: nowrap;
+}
+
+.heat-day {
+  padding-right: 9px;
+}
+
+.heat-average {
+  padding-left: 9px;
+  text-align: right;
+}
+
+.heat-average.is-best {
+  color: var(--text);
 }
 
 .heat-cell {
   display: block;
-  height: 22px;
   border-radius: 3px;
   background: var(--raised);
+  transition: background-color 260ms ease;
 }
 
 .heat-cell.level-1 {
-  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  background: color-mix(in srgb, var(--heat) 30%, var(--surface));
 }
 
 .heat-cell.level-2 {
-  background: color-mix(in srgb, var(--accent) 55%, var(--surface));
+  background: color-mix(in srgb, var(--heat) 55%, var(--surface));
 }
 
 .heat-cell.level-3 {
-  background: color-mix(in srgb, var(--accent) 78%, var(--surface));
+  background: color-mix(in srgb, var(--heat) 78%, var(--surface));
 }
 
 .heat-cell.level-4 {
-  background: var(--accent);
+  background: var(--heat);
+}
+
+.heat-cell.is-read {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
 }
 
 /* Stats: the hours with focus fill in as a diagonal wave from the top left, 22 ms per step (empty ones stay put). */
@@ -1560,6 +1702,8 @@ button.session:focus-visible {
 }
 
 .heat-hour {
+  align-self: start;
+  height: 16px;
   margin-top: 4px;
   font-size: 12px;
   line-height: 16px;
@@ -1571,10 +1715,10 @@ button.session:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 16px;
+  margin: 12px 0 0;
   font-size: 12px;
   line-height: 16px;
-  color: var(--muted);
+  color: var(--faint);
 }
 
 .heat-legend .heat-cell {
@@ -1582,49 +1726,25 @@ button.session:focus-visible {
   height: 14px;
 }
 
-.heat-max {
-  margin-left: auto;
-  color: var(--faint);
+/* ---- Stats: nothing to draw yet ---- */
+
+.stats-nothing {
+  padding: 40px 32px;
 }
 
-.completion {
-  margin-top: 20px;
-}
-
-.completion-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 10px;
-  color: var(--muted);
-}
-
-.completion-value {
-  font-size: 24px;
-  line-height: 32px;
-  color: var(--text);
-}
-
-.kv {
-  margin: 20px 0 0;
-}
-
-.kv > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  min-height: 40px;
-  border-top: 1px solid var(--rule);
-}
-
-.kv dt {
-  color: var(--muted);
-}
-
-.kv dd {
+.stats-nothing h2 {
   margin: 0;
-  text-align: right;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.stats-nothing p {
+  max-width: 60ch;
+  margin: 6px 0 0;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 
 /* ---- Settings: an index of its parts (263) beside the open one (821) ---- */
@@ -3098,69 +3218,185 @@ body.is-locked {
 
 .wrap-teaser-open {
   flex: none;
-  display: inline-flex;
-  align-items: center;
 }
 
 /* ---- Stats: by subject, plan vs reality ---- */
 
-.subject-bars,
-.plan-bars {
+.by-subject {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.by-subject .btn-inline.panel-meta {
+  font-size: 12px;
+}
+
+.plan-none {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.picks {
   list-style: none;
-  margin: 16px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   display: grid;
-  gap: 14px;
+  gap: 4px;
 }
 
-.plan-bars {
-  margin-top: 20px;
-  gap: 12px;
-}
-
-.subject-bars li,
-.plan-bars li {
+/* A subject's row is a button standing for the whole period: its colour fills the subject's share of it. */
+.pick {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 6px 16px;
-}
-
-.subject-bar-name {
-  display: inline-flex;
+  grid-template-columns: 8px minmax(0, 1fr) auto 4ch;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-row);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--subject, var(--accent)) 9%, transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
 }
 
-.subject-bar-track,
-.plan-bar-track {
-  grid-column: 1 / -1;
-  height: 6px;
+.pick-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--subject, var(--accent)) 24%, transparent);
+  transition: background-color 160ms ease;
 }
 
-.subject-bar-track span,
-.plan-bar-track span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
+.pick:hover .pick-fill {
+  background: color-mix(in srgb, var(--subject, var(--accent)) 36%, transparent);
+}
+
+.pick-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-share {
+  text-align: right;
+  color: var(--muted);
+}
+
+.pick-topics {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The picked one shows every topic; the others fade to their names. */
+.pick[aria-pressed='true'] {
+  outline: 1px solid var(--control-hover);
+  outline-offset: -1px;
+}
+
+.pick[aria-pressed='true']:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.pick[aria-pressed='true'] .pick-fill {
+  background: color-mix(in srgb, var(--subject, var(--accent)) 44%, transparent);
+}
+
+.pick[aria-pressed='true'] .pick-topics {
+  overflow: visible;
+  white-space: normal;
+}
+
+.has-picked .pick:not([aria-pressed='true'], :hover) {
+  background: color-mix(in srgb, var(--subject, var(--accent)) 4%, transparent);
+}
+
+.has-picked .pick:not([aria-pressed='true'], :hover) .pick-fill {
+  background: color-mix(in srgb, var(--subject, var(--accent)) 12%, transparent);
+}
+
+.more-rows {
+  align-self: flex-start;
+  margin: 8px 0 0 -12px;
+}
+
+.plan-share {
+  margin: 14px 0 10px;
+  color: var(--muted);
+}
+
+.plan-share b {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.track .fill {
   background: var(--subject, var(--accent));
 }
 
-/* The plan track shows the whole target; the fill is what was done. */
+.plan-bars {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.plan-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  transition: opacity 160ms ease;
+}
+
+.plan-bars.has-picked li:not(.is-picked) {
+  opacity: 0.45;
+}
+
+.plan-bar-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.plan-bar-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The track shows the whole target; the fill is what was done. */
 .plan-bar-track {
+  grid-column: 1 / -1;
   height: 4px;
   border-radius: 999px;
   background: var(--raised);
   overflow: hidden;
 }
 
-.subject-bar-topics {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--faint);
+.plan-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--subject, var(--accent));
 }
 
 /* ---- Settings > Subjects ---- */
@@ -3732,6 +3968,11 @@ body.is-locked {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .stats-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
   /* The index of Settings becomes a row of tabs. */
   .settings {
     grid-template-columns: minmax(0, 1fr);
@@ -3788,6 +4029,18 @@ body.is-locked {
     flex-basis: 100%;
     justify-content: center;
     height: 36px;
+  }
+
+  /* What is read from the hours gets its own line, so a longer one never moves the grid. */
+  .hours-panel .panel-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .hours-reading {
+    min-height: 20px;
+    text-align: left;
   }
 
   /* Settings: names only in its tabs, and every control under or beside its name at full size. */
@@ -4053,7 +4306,13 @@ body.is-locked {
   }
 
   .segmented button {
-    height: 38px; /* 44 with the track around it */
+    height: 38px; /* 44 with the track around it, which answers too */
+  }
+
+  .segmented button::after {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
   }
 
   .stepper,
@@ -4078,6 +4337,15 @@ body.is-locked {
     border-color: var(--control);
   }
 
+  .day-step {
+    margin: -12px -14px -12px 0;
+  }
+
+  .day-step button {
+    width: 44px;
+    height: 44px;
+  }
+
   /* Small ones keep their size and answer around it. */
   .btn-small,
   .btn.subject-exam {
@@ -4087,14 +4355,20 @@ body.is-locked {
 
   .btn-small::after,
   .btn.subject-exam::after,
+  .by-subject .btn-inline::after,
   .wordmark::after {
     content: '';
     position: absolute;
     inset: -7px 0;
   }
 
-  .wordmark {
+  .wordmark,
+  .by-subject .btn-inline {
     position: relative;
+  }
+
+  .by-subject .btn-inline::after {
+    inset: -12px 0;
   }
 
   .wordmark::after {
@@ -4192,6 +4466,11 @@ body.is-locked {
   .strip-track .block,
   .week .bar,
   .week .bar-part,
+  .week-bars li,
+  .heat-cell,
+  .pick,
+  .pick-fill,
+  .plan-bars li,
   .exam-run i,
   .upnext .row-card,
   .plan-item.just-done,
@@ -4229,10 +4508,9 @@ body.is-locked {
   .draws-in .bar,
   .draws-in .kpi-note,
   .draws-in .heat-grid .heat-cell:not(.level-0),
-  .draws-in .barlist-track span,
-  .draws-in .subject-bar-track span,
+  .draws-in .pick-fill,
   .draws-in .plan-bar-track span,
-  .draws-in .completion .fill,
+  .draws-in .track .fill,
   .cyclebar-seg.is-finishing::after,
   .is-running .slot-colon .slot-char,
   .digits.is-paused .digits-slots,
