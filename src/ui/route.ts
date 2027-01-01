@@ -9,18 +9,30 @@ import { flushSync } from 'react-dom';
 
 export type Screen = 'timer' | 'stats' | 'settings';
 
+/** The parts of Settings, each with an address of its own (#/settings/subjects). */
+export const AREAS = ['timer', 'subjects', 'alerts', 'appearance', 'data'] as const;
+export type Area = (typeof AREAS)[number];
+
 export interface Route {
   screen: Screen;
+  /** The part of Settings that is open. */
+  area: Area;
   /** Wrapped is open, over Stats. */
   wrapped: boolean;
 }
 
-/** An address the app doesn't know opens the Timer. */
+/** An address the app doesn't know opens the Timer, and a part of Settings it doesn't know the first one. */
 export function parseRoute(hash: string): Route {
-  const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
-  if (path === 'wrapped') return { screen: 'stats', wrapped: true };
-  return { screen: path === 'stats' || path === 'settings' ? path : 'timer', wrapped: false };
+  const [path, part] = hash.replace(/^#\/?/, '').split('/');
+  return {
+    screen: path === 'wrapped' ? 'stats' : path === 'stats' || path === 'settings' ? path : 'timer',
+    area: (path === 'settings' && AREAS.find((a) => a === part)) || AREAS[0],
+    wrapped: path === 'wrapped',
+  };
 }
+
+/** The address of a part of Settings; the first one is plain #/settings. */
+export const areaHref = (area: Area) => (area === AREAS[0] ? '#/settings' : `#/settings/${area}`);
 
 /** What each step in the browser's history remembers about itself (history.state). */
 interface Step {

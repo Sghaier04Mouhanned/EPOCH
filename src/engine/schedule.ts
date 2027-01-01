@@ -66,6 +66,15 @@ export function epochsSpanMs(epochs: number, completedInCycle: number, settings:
   return total;
 }
 
+/**
+ * How many times Start is pressed over one whole cycle: for its first focus
+ * session, then for every phase that doesn't begin by itself.
+ */
+export function startsPerCycle(settings: Settings): number {
+  const sessions = Math.max(1, settings.longBreakEvery);
+  return 1 + (settings.autoStartBreaks ? 0 : sessions) + (settings.autoStartFocus ? 0 : sessions - 1);
+}
+
 export interface CyclePhase {
   phase: Phase;
   durationMs: number;

@@ -10,7 +10,9 @@
  * Row 1: countdown 8 cols (728) + 16 + up next 4 cols (356) = 1100.
  */
 
-:root {
+/* .in-dark and .in-light wear a theme on one element, whatever the page's: the pictures in Settings > Appearance. */
+:root,
+.in-dark {
   color-scheme: dark;
 
   --ground: #010102; /* Linear canvas */
@@ -75,7 +77,8 @@
  * and a near-black primary. Every text tier holds 4.5:1 on the surfaces it
  * sits on: --muted 5.6:1 on --raised-2, --faint 4.6:1 on --ground.
  */
-:root[data-theme='light'] {
+:root[data-theme='light'],
+.in-light {
   color-scheme: light;
 
   --ground: #f0f1f3;
@@ -719,6 +722,7 @@ h1:focus-visible {
 }
 
 .figures dd {
+  white-space: nowrap;
   margin: 6px 0 0;
   font-size: 24px;
   line-height: 32px;
@@ -1623,46 +1627,103 @@ button.session:focus-visible {
   text-align: right;
 }
 
-/* ---- Settings: a 4-column label beside an 8-column panel (356 + 16 + 728 = 1100) ---- */
+/* ---- Settings: an index of its parts (263) beside the open one (821) ---- */
 
-.settings-row {
+.settings {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: 263px minmax(0, 1fr);
+  align-items: start;
   gap: var(--gap);
-  padding: 32px 0;
-  border-top: 1px solid var(--rule);
 }
 
-.title-row + .settings-row {
-  border-top: 0;
-  padding-top: 0;
+.settings-index {
+  position: relative;
+  display: grid;
+  gap: 2px;
 }
 
-.settings-label {
-  grid-column: span 4;
-  padding-top: 22px; /* the title lines up with the panel's first line */
+.settings-index a {
+  position: relative; /* above the highlight */
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px;
+  border-radius: var(--radius-row);
 }
 
-.settings-label p {
-  margin: 0;
+.index-name {
+  font-weight: 500;
   color: var(--muted);
+  transition: color 120ms ease;
+}
+
+.settings-index a:hover .index-name,
+.settings-index a[aria-current='page'] .index-name {
+  color: var(--text);
+}
+
+.index-value {
+  min-height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--faint);
+}
+
+.settings-index a[aria-current='page'] .index-value {
+  color: var(--muted); /* faint grey drops under 4.5:1 on the highlight */
+}
+
+.index-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 0;
+}
+
+/* Under the open part; it slides to the next (place and size from SettingsScreen.tsx). */
+.index-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-row);
+  background: var(--raised-2);
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.settings-area {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+  animation: rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.settings-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+  margin-bottom: 20px;
 }
 
 .settings-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 16px;
   line-height: 24px;
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.settings-desc {
+  grid-column: 1 / -1;
+  max-width: 68ch;
+  margin: 2px 0 0;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 
 .saved {
   font-size: 12px;
-  font-weight: 400;
   color: var(--positive);
-  animation: fade-in 200ms ease-out;
   transition: opacity 200ms ease-out;
 }
 
@@ -1670,10 +1731,440 @@ button.session:focus-visible {
   opacity: 0;
 }
 
-.settings-panel {
-  grid-column: span 8;
+/* A name and what it means, with its control on the right. */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
 }
 
+.setting-row:first-child,
+.settings-head + .setting-row {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.setting-row:last-child {
+  padding-bottom: 0;
+}
+
+.setting-name {
+  margin: 0;
+  font-weight: 500;
+}
+
+.setting-desc {
+  max-width: 62ch;
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.setting-desc.is-failed {
+  color: var(--negative);
+}
+
+.setting-desc:focus-visible {
+  outline: none; /* takes the keyboard when the button that had it is gone; it is a place, not a control */
+}
+
+.setting-controls {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+}
+
+/* Settings > Timer: one cycle to scale, then the four lengths that shape it. */
+.cycle {
+  margin: 0;
+}
+
+.cycle-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cycle-strip {
+  display: flex;
+  height: 40px;
+  margin: 8px 0;
+}
+
+.cycle-block {
+  position: relative;
+  flex: 0 1 0;
+  display: grid;
+  place-items: center;
+  min-width: 3px;
+  border-radius: var(--radius-mark);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition:
+    flex-grow 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-left 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cycle-strip .block-focus {
+  color: var(--on-accent);
+}
+
+/* In the gap before a block: the timer waits here for Start. */
+.cycle-wait {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--faint);
+  transition: opacity 200ms ease;
+}
+
+.cycle-wait.is-off {
+  opacity: 0;
+}
+
+.lengths {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.length > label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.stepper.length-stepper {
+  display: flex;
+  height: 44px;
+}
+
+.stepper.length-stepper button {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+
+.length-stepper:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.stepper.length-stepper.is-invalid {
+  border-color: var(--negative);
+}
+
+.length-value {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.length-value input {
+  appearance: textfield;
+  box-sizing: content-box;
+  padding: 0 1px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: 500 16px/24px var(--font);
+  text-align: right;
+}
+
+.length-value input::-webkit-inner-spin-button,
+.length-value input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* Settings > Alerts: the notification as it will read. */
+.notices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.notices figcaption {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.notice-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-row);
+  background: var(--raised);
+}
+
+.notice-card img {
+  flex: none;
+  border-radius: 8px;
+}
+
+.notice-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.notice-card b {
+  display: block;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.notices.is-off .notice-card p,
+.notices.is-off .notice-card b {
+  color: var(--faint);
+}
+
+.notices.is-off .notice-card img {
+  opacity: 0.45;
+}
+
+/* Settings > Appearance: each choice as a picture of itself, the chosen one ringed. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.choices[data-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.choice {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice:focus-visible {
+  outline-offset: 7px;
+}
+
+.choice-picture {
+  position: relative;
+  height: 128px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-row);
+  overflow: hidden;
+  outline: 1px solid var(--control);
+  outline-offset: 0;
+  transition:
+    outline-color 160ms ease,
+    outline-offset 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.choices[data-count='4'] .choice-picture {
+  height: 112px;
+}
+
+.choice:hover .choice-picture {
+  outline-color: var(--control-hover);
+}
+
+.choice[aria-checked='true'] .choice-picture {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.choice-name {
+  font-weight: 500;
+}
+
+.choice-note {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.mini {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 2.4fr) minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 6px;
+  padding: 12px;
+  background: var(--ground);
+  color: var(--text);
+}
+
+/* System: one screen, half in each theme. */
+.mini + .mini {
+  clip-path: inset(0 0 0 50%);
+}
+
+.mini-panel {
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 8px 9px;
+}
+
+.mini-time {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: 500 24px/1 var(--font);
+  letter-spacing: -0.03em;
+}
+
+.mini-button {
+  width: 30px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.mini-plan {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.mini-plan i {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--subject);
+}
+
+.mini-plan i:nth-child(2) {
+  width: 70%;
+}
+
+.mini-plan i:nth-child(3) {
+  width: 45%;
+}
+
+.mini-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mini-strip i {
+  flex: 1;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--subject);
+}
+
+.mini-focus {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background: var(--ground);
+}
+
+.mini-focus b {
+  font: 500 30px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.mini-focus[data-pictured='dial'] b {
+  font-size: 20px;
+}
+
+.mini-focus .focus-dial {
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+}
+
+.mini-focus .focus-dial line {
+  stroke-width: 9;
+}
+
+.mini-focus .focus-dial .is-current {
+  stroke-width: 16;
+}
+
+.mini-focus[data-pictured='ruler'] b {
+  margin-bottom: 24px;
+}
+
+.mini-focus .focus-ruler {
+  --minute: 14px;
+  position: absolute;
+  inset: auto 0 0;
+  height: 30px;
+}
+
+.mini-focus .ruler-strip i {
+  width: 1px;
+  height: 7px;
+  margin-left: -0.5px;
+}
+
+.mini-focus .ruler-strip .is-minute {
+  height: 12px;
+}
+
+.mini-focus .ruler-strip .is-five {
+  height: 18px;
+}
+
+.mini-focus .ruler-strip b {
+  display: none;
+}
+
+.mini-focus .ruler-needle {
+  width: 2px;
+  margin-left: -1px;
+}
+
+/* Settings > Data. */
+/* The figures of what is kept, then a line before the first thing to do with it. */
+.stored {
+  margin: 0 0 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.stored + .notice {
+  margin: 0 0 20px;
+}
+
+/* A form's fields, side by side (also in the sessions dialog). */
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1686,110 +2177,11 @@ button.session:focus-visible {
   font-weight: 500;
 }
 
-.input-unit {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--control);
-  border-radius: 10px;
-  background: var(--raised);
-}
-
-.input-unit:focus-within {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
-
-.input-unit.is-invalid {
-  border-color: var(--negative);
-}
-
-.input-unit input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  font: 400 14px/20px var(--font);
-  font-variant-numeric: tabular-nums;
-}
-
-.unit-suffix {
-  font-size: 13px;
-  color: var(--faint);
-}
-
 .field-error {
   margin: 6px 0 0;
   font-size: 12px;
   line-height: 16px;
   color: var(--negative);
-}
-
-.cycle {
-  margin: 24px 0 0;
-}
-
-.cycle-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.cycle-strip {
-  display: flex;
-  gap: 3px;
-  height: 24px;
-}
-
-.cycle-block {
-  flex-basis: 0;
-  min-width: 3px;
-  border-radius: var(--radius-mark);
-}
-
-.switch-row,
-.backup-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--rule);
-}
-
-.switch-row:first-child,
-.backup-row:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.switch-row:last-child,
-.backup-row:last-child {
-  padding-bottom: 0;
-}
-
-.switch-title {
-  margin: 0;
-  font-weight: 500;
-}
-
-.switch-desc {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.switch-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
 }
 
 .switch:disabled {
@@ -1829,6 +2221,13 @@ button.session:focus-visible {
 
 .switch:checked::before {
   transform: translateX(13px);
+}
+
+/* A target as wide as a finger around the small switch. */
+.switch::after {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
 }
 
 .switch:focus-visible {
@@ -2773,22 +3172,57 @@ body.is-locked {
   display: grid;
 }
 
+/* Set widths for the time and the exam date, so the rows line up. */
 .subject-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 256px auto; /* a set width for the exam date, so the rows line up */
+  grid-template-columns: 22px minmax(0, 1fr) 96px 232px 72px;
   align-items: center;
   gap: 8px 16px;
-  padding: 10px 0;
+  padding: 6px 0;
   border-top: 1px solid var(--rule);
 }
 
-.subject-row:first-child {
+.subject-heads {
+  padding: 0 0 8px;
   border-top: 0;
-  padding-top: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--faint);
+}
+
+/* A name reads as text until it is pointed at or edited. */
+.field-control.subject-name {
+  margin-left: -13px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.field-control.subject-name:hover,
+.field-control.subject-name:focus {
+  border-color: var(--control);
+  background: var(--raised);
+}
+
+.subject-studied {
+  color: var(--muted);
+}
+
+.subject-row:not(.is-archived) .subject-studied-word {
+  display: none; /* the column's heading says it */
+}
+
+.subject-archive {
+  justify-self: end;
+  margin-right: -12px; /* its word ends where the panel does */
 }
 
 .subject-row.is-archived {
-  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
 }
 
 .subject-error {
@@ -2801,7 +3235,7 @@ body.is-locked {
   color: var(--muted);
 }
 
-/* An exam date sits between the name and Archive; on a phone it takes its own line. */
+/* An exam date sits between the time studied and Archive; on a phone it takes its own line. */
 .subject-exam {
   display: inline-flex;
   align-items: center;
@@ -2814,10 +3248,10 @@ body.is-locked {
   font-size: 13px;
 }
 
-/* Its words start where a date's do. */
+/* Its words start where the column does. */
 .btn.subject-exam {
   justify-self: start;
-  margin-left: -8px;
+  margin-left: -12px;
 }
 
 .subject-exam-left {
@@ -2825,23 +3259,6 @@ body.is-locked {
   font-size: 12px;
   color: var(--faint);
   white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  .subject-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .subject-row > .subject-exam {
-    grid-column: 2 / -1;
-    grid-row: 2;
-    justify-self: start;
-  }
-
-  .subject-row > .btn.subject-exam {
-    height: 32px;
-    margin-left: -8px;
-  }
 }
 
 /* The palette opens under its row, across the whole width. */
@@ -2892,6 +3309,10 @@ body.is-locked {
   }
 }
 
+.colour-toggle {
+  margin-left: -6px; /* the dot, not the room around it, lines up with the text above */
+}
+
 .colour-toggle::before {
   transition: background-color 220ms ease;
 }
@@ -2927,6 +3348,10 @@ body.is-locked {
   margin-top: 16px;
 }
 
+.subject-add .btn {
+  height: 40px; /* level with the field beside it */
+}
+
 .subject-add .field-control {
   flex: 1 1 220px;
 }
@@ -2939,6 +3364,10 @@ body.is-locked {
 .archived summary {
   cursor: pointer;
   margin-bottom: 8px;
+}
+
+.archived .btn-text {
+  margin-right: -12px;
 }
 
 /* ---- Dialogs: the one panel that floats above the page ---- */
@@ -3291,9 +3720,7 @@ body.is-locked {
   .sessions,
   .week-panel,
   .span-8,
-  .span-4,
-  .settings-label,
-  .settings-panel {
+  .span-4 {
     grid-column: span 12;
   }
 
@@ -3301,12 +3728,29 @@ body.is-locked {
     min-height: 0;
   }
 
-  .settings-label {
-    padding-top: 0;
-  }
-
   .rows {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The index of Settings becomes a row of tabs. */
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-index {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .settings-index a {
+    flex: 1 0 auto;
+    padding: 10px 14px;
+  }
+
+  .settings-index a:focus-visible {
+    outline-offset: -2px; /* the row scrolls, so nothing shows outside it */
   }
 }
 
@@ -3346,6 +3790,128 @@ body.is-locked {
     height: 36px;
   }
 
+  /* Settings: names only in its tabs, and every control under or beside its name at full size. */
+  .settings-index {
+    gap: 0;
+  }
+
+  .settings-index a {
+    place-items: center;
+    align-content: center;
+    min-height: 44px;
+    padding: 0 11px;
+  }
+
+  .index-value {
+    display: none;
+  }
+
+  .lengths {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .length {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .length:last-child {
+    padding-bottom: 0;
+  }
+
+  .length > label {
+    margin: 0;
+  }
+
+  .length-value {
+    width: 92px;
+  }
+
+  .length .field-error {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+
+  .notices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .choices {
+    gap: 12px;
+  }
+
+  .choices[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+  }
+
+  .choices .choice-picture {
+    height: 104px;
+  }
+
+  /* No room for the plan beside the time. */
+  .mini {
+    grid-template: minmax(0, 1fr) 24px / minmax(0, 1fr);
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .mini-plan {
+    display: none;
+  }
+
+  .mini-time {
+    font-size: 18px;
+  }
+
+  .setting-row.stacks {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .subject-heads {
+    display: none;
+  }
+
+  .subject-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding: 4px 0 10px;
+  }
+
+  .subject-row > .colour-toggle {
+    margin-left: -14px;
+  }
+
+  .subject-row > .subject-studied {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: 13px;
+  }
+
+  .subject-row:not(.is-archived) .subject-studied-word {
+    display: inline;
+  }
+
+  .subject-row > .subject-exam {
+    grid-row: 3;
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  /* No date yet: its button shares the line with the time studied. */
+  .subject-row > .btn.subject-exam {
+    grid-row: 2;
+    justify-self: end;
+    height: 32px;
+    margin: 0 -12px 0 0;
+    font-size: 13px;
+  }
+
   .subject-error {
     grid-column: 1 / -1;
   }
@@ -3379,11 +3945,6 @@ body.is-locked {
 
   .segmented button {
     flex: 1;
-  }
-
-  .backup-row {
-    flex-direction: column;
-    align-items: stretch;
   }
 
   .countdown {
@@ -3481,6 +4042,66 @@ body.is-locked {
   }
 }
 
+/* ---- Touch: every target is at least a fingertip (44px), whatever the screen's width ---- */
+
+@media (pointer: coarse) {
+  .btn,
+  .field-control,
+  .subject-add .btn,
+  .subject-exam .field-control {
+    height: 44px;
+  }
+
+  .segmented button {
+    height: 38px; /* 44 with the track around it */
+  }
+
+  .stepper,
+  .stepper.length-stepper {
+    height: 46px;
+  }
+
+  .stepper button,
+  .stepper.length-stepper button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .swatch-pick,
+  .plan-remove {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Nothing to hover: a name that can be edited looks like a field. */
+  .field-control.subject-name {
+    border-color: var(--control);
+  }
+
+  /* Small ones keep their size and answer around it. */
+  .btn-small,
+  .btn.subject-exam {
+    position: relative;
+    height: 32px;
+  }
+
+  .btn-small::after,
+  .btn.subject-exam::after,
+  .wordmark::after {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
+
+  .wordmark {
+    position: relative;
+  }
+
+  .wordmark::after {
+    inset: -14px 0;
+  }
+}
+
 /* The narrowest phones: what is next takes its clock times on a line of their own. */
 @media (max-width: 374px) {
   .upnext .row-card {
@@ -3491,6 +4112,21 @@ body.is-locked {
 
   .upnext .row-time {
     grid-column: 2;
+  }
+
+  .settings-index a {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+
+  .figures dd {
+    font-size: 20px;
+  }
+
+  .subject-row > .btn.subject-exam {
+    grid-row: 3;
+    justify-self: start;
+    margin: 0 0 0 -12px;
   }
 }
 
@@ -3569,7 +4205,13 @@ body.is-locked {
   .switch,
   .switch::before,
   .segmented button,
-  .segmented-highlight {
+  .segmented-highlight,
+  .index-name,
+  .index-highlight,
+  .cycle-block,
+  .cycle-wait,
+  .choice-picture,
+  .subject-name {
     transition: none;
   }
 
@@ -3600,6 +4242,7 @@ body.is-locked {
   .studying .studying-what.enters,
   .studying-next.enters,
   .screen,
+  .settings-area,
   .wrap-card > * {
     animation: none;
   }

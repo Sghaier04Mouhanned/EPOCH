@@ -20,7 +20,7 @@ const SCREENS: { id: Screen; label: string; href: string }[] = [
 
 export function App({ app }: { app: BrowserApp }) {
   const snapshot = useTimer(app.store);
-  const { screen, wrapped } = useRoute();
+  const { screen, area, wrapped } = useRoute();
   const { state, now } = snapshot;
 
   // The tab title carries the countdown, so it can be read from another tab. At rest it names the screen.
@@ -77,7 +77,7 @@ export function App({ app }: { app: BrowserApp }) {
         <div key={screen} className="screen">
           {screen === 'timer' && <TimerScreen app={app} snapshot={snapshot} />}
           {screen === 'stats' && <StatsScreen app={app} snapshot={snapshot} />}
-          {screen === 'settings' && <SettingsScreen app={app} snapshot={snapshot} />}
+          {screen === 'settings' && <SettingsScreen app={app} snapshot={snapshot} area={area} />}
         </div>
       </main>
     </>

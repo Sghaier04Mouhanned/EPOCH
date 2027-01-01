@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, initialState, reduce, type PomodoroState } from '../src/engine/pomodoro';
-import { cyclePhases, epochsSpanMs, upcoming } from '../src/engine/schedule';
+import { cyclePhases, epochsSpanMs, startsPerCycle, upcoming } from '../src/engine/schedule';
 
 const T0 = 1_700_000_000_000;
 const MIN = 60_000;
 const S = DEFAULT_SETTINGS;
+
+describe('startsPerCycle', () => {
+  it('counts the first focus and every phase the timer waits at', () => {
+    const starts = (autoStartBreaks: boolean, autoStartFocus: boolean, longBreakEvery = 4) =>
+      startsPerCycle({ ...S, autoStartBreaks, autoStartFocus, longBreakEvery });
+    expect([starts(false, false), starts(true, false), starts(false, true), starts(true, true)]).toEqual([8, 4, 5, 1]);
+    expect([starts(false, false, 1), starts(true, false, 1)]).toEqual([2, 1]);
+  });
+});
 
 describe('upcoming', () => {
   it('projects from now when idle, alternating focus and short breaks', () => {

@@ -2,9 +2,8 @@
 // can be tested: whether to alert, which tab does it, and what it says.
 
 import type { PomodoroState, SessionRecord, Settings } from '../engine/pomodoro';
-import { phaseDurationMs } from '../engine/pomodoro';
 import type { KeyValueStorage } from '../storage/kv';
-import { formatDuration } from '../ui/format';
+import { plural } from '../ui/format';
 
 /** Ends noticed later than this (the laptop slept through them) get no alarm. */
 export const MAX_LATE_MS = 2 * 60_000;
@@ -53,15 +52,16 @@ export function alertMessage(
   settings: Settings,
 ): { title: string; body: string } {
   const started = next.countdown.status === 'running';
-  const length = formatDuration(phaseDurationMs(next.phase, settings));
 
   if (ended.phase === 'focus') {
     const title = 'Focus done';
     if (next.phase === 'longBreak') {
-      const cycle = `${settings.longBreakEvery} sessions done.`;
-      return { title, body: started ? `${cycle} Your ${length} long break has started.` : `${cycle} Time for a ${length} long break.` };
+      const cycle = `${plural(settings.longBreakEvery, 'session')} done.`;
+      const long = `${settings.longBreakMinutes}-minute long break`;
+      return { title, body: started ? `${cycle} Your ${long} has started.` : `${cycle} Time for a ${long}.` };
     }
-    return { title, body: started ? `Your ${length} break has started.` : `Time for a ${length} break.` };
+    const short = `${settings.shortBreakMinutes}-minute break`;
+    return { title, body: started ? `Your ${short} has started.` : `Time for a ${short}.` };
   }
 
   const title = 'Break over';

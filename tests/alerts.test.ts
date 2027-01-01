@@ -65,9 +65,9 @@ describe('claimOnce', () => {
 
 describe('alertMessage', () => {
   it('says what comes next after focus', () => {
-    expect(alertMessage(record('focus'), state('shortBreak', 1), S)).toEqual({ title: 'Focus done', body: 'Time for a 5 m break.' });
-    expect(alertMessage(record('focus'), state('shortBreak', 1, true), S).body).toBe('Your 5 m break has started.');
-    expect(alertMessage(record('focus'), state('longBreak', 4), S).body).toBe('4 sessions done. Time for a 15 m long break.');
+    expect(alertMessage(record('focus'), state('shortBreak', 1), S)).toEqual({ title: 'Focus done', body: 'Time for a 5-minute break.' });
+    expect(alertMessage(record('focus'), state('shortBreak', 1, true), S).body).toBe('Your 5-minute break has started.');
+    expect(alertMessage(record('focus'), state('longBreak', 4), S).body).toBe('4 sessions done. Time for a 15-minute long break.');
   });
 
   it('names the next focus session after a break', () => {

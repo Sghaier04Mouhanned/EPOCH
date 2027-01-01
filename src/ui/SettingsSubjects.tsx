@@ -1,10 +1,13 @@
-// Settings > Subjects: add, rename, recolour, archive and restore. Subjects are
-// archived rather than deleted, so past sessions keep their names and colours.
-// No two active subjects share a colour: one already worn can't be picked.
+// Settings > Subjects: add, rename, recolour, archive and restore, with the
+// time studied in each. Subjects are archived rather than deleted, so past
+// sessions keep their names and colours. No two active subjects share a
+// colour: one already worn can't be picked.
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BrowserApp } from '../app/browser';
-import { useStudy } from '../app/useStudy';
+import type { Loadable } from '../app/useDaySessions';
+import { latest, type Stored } from '../app/useStored';
+import { timeBySubject } from '../stats/subjects';
 import { daysUntil } from '../study/exams';
 import { dayKey } from '../study/plans';
 import {
@@ -18,7 +21,9 @@ import {
   SUBJECT_COLOURS,
   type Subject,
 } from '../study/subjects';
-import { Section, useSavedStamp } from './SettingsSection';
+import { formatDuration } from './format';
+import { radioKeys } from './radioKeys';
+import { SettingsPanel, useSavedStamp } from './SettingsParts';
 import { subjectStyle } from './subjectStyle';
 
 const COLOUR_NAMES = [
@@ -40,44 +45,89 @@ const COLOUR_NAMES = [
   'Mauve',
 ];
 
-export function SubjectsSection({ app }: { app: BrowserApp }) {
+export function SubjectSettings({ app, stored }: { app: BrowserApp; stored: Loadable<Stored> & { reload: () => void } }) {
   const [saved, stamp] = useSavedStamp();
-  const study = useStudy(app, dayKey(Date.now()));
-  const subjects = study.status === 'ready' ? study.data.subjects : study.status === 'error' ? (study.lastGood?.subjects ?? []) : [];
+  const data = latest(stored);
+  const subjects = data?.subjects ?? [];
+  const studied = new Map(timeBySubject(data?.sessions ?? []).map((r) => [r.subjectId, r.focusedMs]));
   const active = activeSubjects(subjects);
   const archived = subjects.filter((s) => s.archived).sort((a, b) => a.name.localeCompare(b.name));
   const [adding, setAdding] = useState('');
   const [addError, setAddError] = useState<string>();
 
+  const [failed, setFailed] = useState(false);
+
   const save = async (subject: Subject) => {
-    await app.subjects.put(subject);
-    app.historyChanged();
-    stamp();
+    try {
+      await app.subjects.put(subject);
+      setFailed(false);
+      app.historyChanged();
+      stamp();
+      return true;
+    } catch {
+      setFailed(true);
+      return false;
+    }
   };
+
+  // An archived subject leaves the list with the button that had the keyboard, which goes to where the subject went.
+  const archive = useRef<HTMLElement>(null);
+  const [justArchived, setJustArchived] = useState<string>();
+  useEffect(() => {
+    if (!justArchived || !subjects.some((s) => s.id === justArchived && s.archived)) return;
+    archive.current?.focus();
+    setJustArchived(undefined);
+  }, [justArchived, subjects]);
 
   const add = async () => {
     const name = cleanName(adding);
     if (!name) return setAddError('Give the subject a name.');
     if (nameTaken(name, subjects)) return setAddError('There is already a subject with that name.');
-    await save(newSubject(name, subjects, Date.now()));
+    if (!(await save(newSubject(name, subjects, Date.now())))) return;
     setAdding('');
     setAddError(undefined);
   };
 
   return (
-    <Section
-      id="subjects-title"
+    <SettingsPanel
       title="Subjects"
-      description="What you study. Each has a colour used on the timeline, in plans and in stats. Archiving hides a subject from plans but keeps its history."
+      description="What you study. Each has a colour of its own on the timeline, in plans and in stats. Archiving one hides it from plans and keeps its history."
       stamp={saved}
     >
-      {active.length === 0 && <p className="empty">No subjects yet. Add one here, or while planning your day.</p>}
+      {stored.status === 'error' && (
+        <p className="notice notice-error" role="status">
+          Your subjects couldn't be read from this browser.{' '}
+          <button type="button" className="btn-inline" onClick={stored.reload}>
+            Try again
+          </button>
+        </p>
+      )}
+      {stored.status === 'loading' && <span className="skeleton wide" />}
+      {data && active.length === 0 && <p className="setting-desc">No subjects yet. Add one here, or while planning your day.</p>}
       {active.length > 0 && (
-        <ul className="subject-list">
-          {active.map((s) => (
-            <SubjectRow key={s.id} subject={s} subjects={subjects} onSave={save} />
-          ))}
-        </ul>
+        <>
+          <div className="subject-row subject-heads" aria-hidden="true">
+            <span />
+            <span>Subject</span>
+            <span>Studied</span>
+            <span>Exam</span>
+          </div>
+          <ul className="subject-list">
+            {active.map((s) => (
+              <SubjectRow
+                key={s.id}
+                subject={s}
+                subjects={subjects}
+                studiedMs={studied.get(s.id) ?? 0}
+                onSave={save}
+                onArchive={() => {
+                  setJustArchived(s.id);
+                  void save({ ...s, archived: true });
+                }}
+              />
+            ))}
+          </ul>
+        </>
       )}
 
       <div className="subject-add">
@@ -108,19 +158,28 @@ export function SubjectsSection({ app }: { app: BrowserApp }) {
         </button>
       </div>
       {addError && (
-        <p id="subject-add-error" className="field-error">
+        <p id="subject-add-error" className="field-error" role="alert">
           {addError}
+        </p>
+      )}
+      {failed && (
+        <p className="notice notice-error" role="alert">
+          That couldn't be saved in your browser. Try again.
         </p>
       )}
 
       {archived.length > 0 && (
         <details className="archived">
-          <summary>Archived ({archived.length})</summary>
+          <summary ref={archive}>Archived ({archived.length})</summary>
           <ul className="subject-list">
             {archived.map((s) => (
               <li key={s.id} className="subject-row is-archived" style={subjectStyle(s)}>
                 <i className="dot dot-subject" aria-hidden="true" />
                 <span className="subject-name-static">{s.name}</span>
+                <span className="subject-studied num">
+                  {formatDuration(studied.get(s.id) ?? 0)}
+                  <span className="subject-studied-word"> studied</span>
+                </span>
                 <button
                   type="button"
                   className="btn btn-text"
@@ -134,11 +193,17 @@ export function SubjectsSection({ app }: { app: BrowserApp }) {
           </ul>
         </details>
       )}
-    </Section>
+    </SettingsPanel>
   );
 }
 
-function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: Subject) => Promise<void> }) {
+function SubjectRow(props: {
+  subject: Subject;
+  subjects: Subject[];
+  studiedMs: number;
+  onSave: (s: Subject) => Promise<unknown>;
+  onArchive: () => void;
+}) {
   const { subject } = props;
   const [name, setName] = useState(subject.name);
   const field = useRef<HTMLInputElement>(null);
@@ -148,6 +213,16 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
   const owners = colourOwners(props.subjects, subject.id);
   const toggle = useRef<HTMLButtonElement>(null);
   const shownColour = useRef(subject.colour);
+  const swatches = useRef<HTMLDivElement>(null);
+
+  // The open palette takes the keyboard, and gives it back to the dot when it closes.
+  useEffect(() => {
+    if (picking) swatches.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [picking]);
+  const closePicker = () => {
+    setPicking(false);
+    toggle.current?.focus();
+  };
 
   // A new colour: the dot fades to it (CSS) with a small pop.
   useEffect(() => {
@@ -216,17 +291,31 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${nameId}-error` : undefined}
       />
+      <span className="subject-studied num">
+        {formatDuration(props.studiedMs)}
+        <span className="subject-studied-word"> studied</span>
+      </span>
       <ExamDate subject={subject} onSave={props.onSave} />
-      <button type="button" className="btn btn-text" onClick={() => void props.onSave({ ...subject, archived: true })}>
+      <button type="button" className="btn btn-text subject-archive" aria-label={`Archive ${subject.name}`} onClick={props.onArchive}>
         Archive
       </button>
       {error && (
-        <p id={`${nameId}-error`} className="field-error subject-error">
+        <p id={`${nameId}-error`} className="field-error subject-error" role="alert">
           {error}
         </p>
       )}
       {picking && (
-        <div className="swatches" role="radiogroup" aria-label={`Colour for ${subject.name}`}>
+        <div
+          ref={swatches}
+          className="swatches"
+          role="radiogroup"
+          aria-label={`Colour for ${subject.name}`}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') closePicker();
+            // The arrows only look around; Enter or Space picks.
+            else radioKeys(e, false);
+          }}
+        >
           {Array.from({ length: SUBJECT_COLOURS }, (_, c) => {
             const owner = owners.get(c);
             return (
@@ -239,11 +328,12 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
                 title={owner ? `Used by ${owner.name}` : COLOUR_NAMES[c]}
                 className="swatch-pick"
                 disabled={Boolean(owner)}
+                tabIndex={subject.colour === c ? 0 : -1}
                 // --i staggers the swatches as the picker opens.
                 style={{ ...subjectStyle({ colour: c }), '--i': c } as CSSProperties}
                 onClick={() => {
                   if (subject.colour !== c) void props.onSave({ ...subject, colour: c });
-                  setPicking(false);
+                  closePicker();
                 }}
               />
             );
@@ -258,7 +348,7 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
 const LAST_DAY = '2099-12-31';
 
 /** One exam date per subject: a button to add it, then the date, the days left and a way to clear it. */
-function ExamDate(props: { subject: Subject; onSave: (s: Subject) => Promise<void> }) {
+function ExamDate(props: { subject: Subject; onSave: (s: Subject) => Promise<unknown> }) {
   const { subject } = props;
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string>();
