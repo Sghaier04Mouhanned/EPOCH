@@ -101,19 +101,32 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
   useLabelMorph(primaryButton, primary.label);
   useLabelMorph(skipButton, skipLabel);
 
-  // Space starts, pauses and resumes, unless a control has focus (it handles Space itself).
+  // Space starts, pauses and resumes. A control reached with the keyboard keeps the key for itself; one that was
+  // only clicked doesn't, so picking a row of the plan and then pressing Space starts the timer.
   // While focus runs, the full-screen view owns the key.
+  const byPointer = useRef(false);
   useEffect(() => {
+    const onPointer = () => {
+      byPointer.current = true;
+    };
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') byPointer.current = false;
       if (isFocusRunning(state) || editing) return;
       if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement;
-      if (t.closest('button, a, input, select, textarea, [contenteditable], dialog')) return;
+      if (t.closest('input, select, textarea, [contenteditable], dialog')) return;
+      const control = t.closest<HTMLElement>('button, a');
+      if (control && !byPointer.current) return;
       e.preventDefault();
+      control?.blur(); // or it would take the same press for a click
       primary.run();
     };
+    window.addEventListener('pointerdown', onPointer);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
   });
 
   const position = isFocus
