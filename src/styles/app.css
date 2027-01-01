@@ -43,22 +43,22 @@
   /* Subject palette: data marks only (dots, blocks, bars), never text or controls.
      Sixteen, so active subjects never share one; each holds 3:1 on the panels.
      None sits near the lavender accent, which stays "focus with no subject". */
-  --subject-0: #2bb5a4; /* teal */
-  --subject-1: #e2a33c; /* amber */
-  --subject-2: #e06b8a; /* rose */
-  --subject-3: #4aa3e0; /* sky */
-  --subject-4: #6dbf68; /* green */
-  --subject-5: #e8834d; /* orange */
-  --subject-6: #c7ad84; /* sand */
-  --subject-7: #8b9fb6; /* steel */
-  --subject-8: #bb8cf0; /* violet */
-  --subject-9: #d67ad6; /* magenta */
-  --subject-10: #e8605a; /* red */
-  --subject-11: #4cc6db; /* cyan */
-  --subject-12: #a8cc52; /* lime */
-  --subject-13: #e8cf5a; /* gold */
-  --subject-14: #b88462; /* brown */
-  --subject-15: #b79ac0; /* mauve */
+  --subject-0: #12b3a0; /* teal */
+  --subject-1: #f5ae14; /* amber */
+  --subject-2: #ff78aa; /* pink */
+  --subject-3: #429dff; /* blue */
+  --subject-4: #3fae3c; /* green */
+  --subject-5: #fb7032; /* orange */
+  --subject-6: #f8cbb6; /* sand */
+  --subject-7: #a9b2dd; /* slate */
+  --subject-8: #a35ffa; /* violet */
+  --subject-9: #dd40c8; /* magenta */
+  --subject-10: #e02831; /* red */
+  --subject-11: #66e0fa; /* cyan */
+  --subject-12: #9ce05c; /* lime */
+  --subject-13: #ffec6a; /* gold */
+  --subject-14: #a37260; /* brown */
+  --subject-15: #96509b; /* plum */
   --backdrop: rgba(1, 1, 2, 0.6);
   --float-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 
@@ -105,22 +105,22 @@
   --on-primary: #ffffff;
 
   /* Darker steps of the same hues: each holds at least 3:1 on white, as marks need. */
-  --subject-0: #13867a;
-  --subject-1: #a8730c;
-  --subject-2: #c23e64;
-  --subject-3: #2273b3;
-  --subject-4: #2f8a3a;
-  --subject-5: #c25a1f;
-  --subject-6: #8c7146;
-  --subject-7: #5a6f87;
-  --subject-8: #8a45cf;
-  --subject-9: #a03aa0;
-  --subject-10: #c2322b;
-  --subject-11: #0e7c8e;
-  --subject-12: #5a7a12;
-  --subject-13: #857000;
-  --subject-14: #85502f;
-  --subject-15: #7e5d88;
+  --subject-0: #008f84;
+  --subject-1: #d47a00;
+  --subject-2: #ee3a9b;
+  --subject-3: #1380f0;
+  --subject-4: #1c8a2c;
+  --subject-5: #ec4416;
+  --subject-6: #a07c78;
+  --subject-7: #33508c;
+  --subject-8: #8535ee;
+  --subject-9: #b52bb0;
+  --subject-10: #c20f2e;
+  --subject-11: #009cc4;
+  --subject-12: #62a31c;
+  --subject-13: #a08800;
+  --subject-14: #6b2c10;
+  --subject-15: #6d1c66;
   --backdrop: rgba(17, 18, 20, 0.35);
   --float-shadow: 0 24px 64px rgba(17, 18, 20, 0.18);
 }
@@ -2932,22 +2932,22 @@ body.is-locked {
  */
 
 :root {
-  --wrap-0: #0f6e64;
-  --wrap-1: #8a5d07;
-  --wrap-2: #a8355a;
-  --wrap-3: #1d649e;
-  --wrap-4: #276f30;
-  --wrap-5: #a44a16;
-  --wrap-6: #735c38;
-  --wrap-7: #4a5c71;
-  --wrap-8: #7438b8;
-  --wrap-9: #8a318a;
-  --wrap-10: #a62a24;
-  --wrap-11: #0a6a7a;
-  --wrap-12: #4b660e;
-  --wrap-13: #6b5b00;
-  --wrap-14: #72432a;
-  --wrap-15: #6c4f75;
+  --wrap-0: #007a70;
+  --wrap-1: #a65a00;
+  --wrap-2: #d0207f;
+  --wrap-3: #0a68cc;
+  --wrap-4: #17762a;
+  --wrap-5: #cb3606;
+  --wrap-6: #86645f;
+  --wrap-7: #33508c;
+  --wrap-8: #7c2ee0;
+  --wrap-9: #a8279f;
+  --wrap-10: #bd0c2c;
+  --wrap-11: #00738f;
+  --wrap-12: #437a08;
+  --wrap-13: #786500;
+  --wrap-14: #6b2c10;
+  --wrap-15: #6d1c66;
   --wrap-accent: #4b55b8;
   --wrap-ink: #0b0c10;
 }

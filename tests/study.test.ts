@@ -49,12 +49,15 @@ describe('subjects', () => {
 
   it('gives a new subject a colour no active subject has, while any is left', () => {
     expect(nextColour([])).toBe(0);
-    expect(nextColour([subject('a', 0), subject('b', 1)])).toBe(2);
-    expect(nextColour([subject('a', 0), subject('b', 1, true)])).toBe(1);
+    expect(nextColour([subject('a', 0), subject('b', 8)])).toBe(1);
+    expect(nextColour([subject('a', 0), subject('b', 8, true)])).toBe(8);
     const eight = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => subject(`s${c}`, c));
     expect(nextColour(eight)).toBe(8);
+    const made: Subject[] = [];
+    for (let i = 0; i < SUBJECT_COLOURS; i++) made.push(newSubject(`s${i}`, made, i, `s${i}`));
+    expect(new Set(made.map((m) => m.colour)).size).toBe(SUBJECT_COLOURS);
     const all = Array.from({ length: SUBJECT_COLOURS }, (_, c) => subject(`s${c}`, c));
-    expect(nextColour([...all, subject('x', 0)])).toBe(1);
+    expect(nextColour([...all, subject('x', 0)])).toBe(8);
   });
 
   it('knows which colours other active subjects wear', () => {
@@ -67,8 +70,8 @@ describe('subjects', () => {
     const older = { ...subject('a', 2), createdAt: 1 };
     const newer = { ...subject('b', 2), createdAt: 2 };
     const third = { ...subject('c', 0), createdAt: 3 };
-    // b gives 2 up to the older a, can't take 0 (c wears it), and takes 1, the first free one.
-    expect(distinctColours([newer, third, older])).toEqual([{ ...newer, colour: 1 }]);
+    // b gives 2 up to the older a, can't take 0 (c wears it), and takes 8, the next in order.
+    expect(distinctColours([newer, third, older])).toEqual([{ ...newer, colour: 8 }]);
     expect(distinctColours([older, third])).toEqual([]);
     // Archived subjects don't count, and past sixteen some must share.
     expect(distinctColours([older, { ...newer, archived: true }])).toEqual([]);

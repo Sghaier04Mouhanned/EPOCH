@@ -18,7 +18,6 @@ import {
   nameTaken,
   newSubject,
   nextColour,
-  SUBJECT_COLOURS,
   type Subject,
 } from '../study/subjects';
 import { formatDuration } from './format';
@@ -29,12 +28,12 @@ import { subjectStyle } from './subjectStyle';
 const COLOUR_NAMES = [
   'Teal',
   'Amber',
-  'Rose',
-  'Sky',
+  'Pink',
+  'Blue',
   'Green',
   'Orange',
   'Sand',
-  'Steel',
+  'Slate',
   'Violet',
   'Magenta',
   'Red',
@@ -42,8 +41,10 @@ const COLOUR_NAMES = [
   'Lime',
   'Gold',
   'Brown',
-  'Mauve',
+  'Plum',
 ];
+/** The picker runs through the rainbow from red, then the four quiet colours. */
+const PICKER_ORDER = [10, 5, 1, 13, 12, 4, 0, 11, 3, 8, 9, 2, 15, 7, 14, 6];
 
 export function SubjectSettings({ app, stored }: { app: BrowserApp; stored: Loadable<Stored> & { reload: () => void } }) {
   const [saved, stamp] = useSavedStamp();
@@ -316,7 +317,7 @@ function SubjectRow(props: {
             else radioKeys(e, false);
           }}
         >
-          {Array.from({ length: SUBJECT_COLOURS }, (_, c) => {
+          {PICKER_ORDER.map((c, i) => {
             const owner = owners.get(c);
             return (
               <button
@@ -330,7 +331,7 @@ function SubjectRow(props: {
                 disabled={Boolean(owner)}
                 tabIndex={subject.colour === c ? 0 : -1}
                 // --i staggers the swatches as the picker opens.
-                style={{ ...subjectStyle({ colour: c }), '--i': c } as CSSProperties}
+                style={{ ...subjectStyle({ colour: c }), '--i': i } as CSSProperties}
                 onClick={() => {
                   if (subject.colour !== c) void props.onSave({ ...subject, colour: c });
                   closePicker();

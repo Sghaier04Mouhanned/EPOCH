@@ -24,8 +24,10 @@ export interface Exam {
   setAt: number;
 }
 
-/** Sixteen, so active subjects never need to share one (indexes 0-7 are the original palette). */
+/** Sixteen, so active subjects never need to share one. An index is saved with its subject, so it keeps its colour family for good. */
 export const SUBJECT_COLOURS = 16;
+/** The order new subjects get them in: the easiest to tell apart first, the quiet ones last. */
+const COLOUR_ORDER = [0, 8, 1, 10, 3, 2, 4, 5, 11, 9, 12, 13, 15, 7, 14, 6];
 export const MAX_NAME = 40;
 export const MAX_TOPIC = 80;
 
@@ -53,11 +55,12 @@ export function newId(): string {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** The least-used colour among active subjects, lowest index first: a free one while any is left. */
+/** The least-used colour among active subjects, in COLOUR_ORDER: a free one while any is left. */
 export function nextColour(subjects: Subject[]): number {
   const uses = new Array<number>(SUBJECT_COLOURS).fill(0);
   for (const s of subjects) if (!s.archived) uses[s.colour] = (uses[s.colour] ?? 0) + 1;
-  return uses.indexOf(Math.min(...uses));
+  const least = Math.min(...uses);
+  return COLOUR_ORDER.find((c) => uses[c] === least)!;
 }
 
 /** The active subject wearing each colour, leaving out `exceptId`: the colours it can't take. */
@@ -81,7 +84,7 @@ export function distinctColours(subjects: Subject[]): Subject[] {
     }
     // Skip colours a later subject already wears, so the fix never makes a new clash.
     const later = new Set(active.slice(i + 1).map((o) => o.colour));
-    const free = Array.from({ length: SUBJECT_COLOURS }, (_, c) => c).find((c) => !taken.has(c) && !later.has(c));
+    const free = COLOUR_ORDER.find((c) => !taken.has(c) && !later.has(c));
     if (free === undefined) return;
     taken.add(free);
     changed.push({ ...s, colour: free });
