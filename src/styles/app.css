@@ -313,6 +313,7 @@ h1:focus-visible {
 
 .countdown {
   grid-column: span 8;
+  min-height: 418px; /* level with a plan of three rows, so nothing moves while the plan loads */
   padding: 28px 32px;
   display: flex;
   flex-direction: column;
@@ -3294,6 +3295,10 @@ body.is-locked {
   .settings-label,
   .settings-panel {
     grid-column: span 12;
+  }
+
+  .countdown {
+    min-height: 0;
   }
 
   .settings-label {
