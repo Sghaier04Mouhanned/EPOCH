@@ -281,9 +281,15 @@ function SessionForm(props: {
   const movable = !session || session.added === true;
   const day = session ? session.startedAt : editing.kind === 'add' ? editing.day : now;
 
+  // Active subjects to choose from, plus an archived one the session already names.
+  const current = session?.subjectId ? byId.get(session.subjectId) : undefined;
+  const options = activeSubjects(props.subjects);
+  if (current?.archived) options.push(current);
+
   // A new session starts on what is being studied, or the first subject.
-  const firstSubject = session ? (session.subjectId ?? '') : (props.defaultTarget?.subjectId ?? activeSubjects(props.subjects)[0]?.id ?? '');
-  const firstTopic = session ? (session.topic ?? '') : (props.defaultTarget?.topic ?? '');
+  const studying = options.some((s) => s.id === props.defaultTarget?.subjectId) ? props.defaultTarget : undefined;
+  const firstSubject = session ? (session.subjectId ?? '') : (studying?.subjectId ?? options[0]?.id ?? '');
+  const firstTopic = session ? (session.topic ?? '') : (studying?.topic ?? '');
   const [subjectId, setSubjectId] = useState(firstSubject);
   const [topic, setTopic] = useState(firstTopic);
   const [start, setStart] = useState(() =>
@@ -294,11 +300,6 @@ function SessionForm(props: {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const ids = useId();
-
-  // Active subjects to choose from, plus an archived one the session already names.
-  const current = session?.subjectId ? byId.get(session.subjectId) : undefined;
-  const options = activeSubjects(props.subjects);
-  if (current?.archived) options.push(current);
 
   // The topic it came with belongs to its subject: it goes with it and comes back with it. A typed one stays.
   const pickSubject = (id: string) => {

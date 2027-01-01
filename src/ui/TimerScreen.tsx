@@ -141,6 +141,11 @@ export function TimerScreen({ app, snapshot }: { app: BrowserApp; snapshot: Time
         ? 'paused'
         : `${PHASE_LABEL[next.phase].toLowerCase()} next`;
   const target = state.target ? byId.get(state.target.subjectId) : undefined;
+  // A subject archived since it was chosen can't be studied next. A session already under way keeps it to the end.
+  const dropTarget = target?.archived === true && !(isFocus && c.status !== 'idle');
+  useEffect(() => {
+    if (dropTarget) store.setTarget(undefined);
+  }, [dropTarget, store]);
   // Suggest the next plan row when nothing is chosen, or when the chosen row is done.
   // Only a suggestion: the person picks it, or anything else.
   const currentItem = itemFor(studyData?.plan, state.target);

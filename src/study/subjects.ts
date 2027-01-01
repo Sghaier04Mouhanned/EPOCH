@@ -1,5 +1,5 @@
 // Subjects (Math, Physics) and topics within them (Integrals). A subject is
-// saved, with one of eight colours; a topic is free text, written fresh on
+// saved, with one of sixteen colours; a topic is free text, written fresh on
 // each plan row or choice, and matched case- and space-insensitively.
 
 import type { StudyTarget } from '../engine/pomodoro';
@@ -8,7 +8,7 @@ import { isFiniteNumber, isRecord } from '../storage/kv';
 export interface Subject {
   id: string;
   name: string;
-  /** Index into the subject palette (--subject-0 to --subject-7). */
+  /** Index into the subject palette (--subject-0 to --subject-15). */
   colour: number;
   /** Hidden from pickers but kept, so old sessions still show their subject. */
   archived: boolean;

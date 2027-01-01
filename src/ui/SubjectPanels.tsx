@@ -1,11 +1,11 @@
 // Stats: time per subject (with its top topics), and plans against what was
 // done. Each subject keeps its colour; focus with no subject keeps the accent.
 
-import type { PlanReality, SubjectTime } from '../stats/subjects';
+import { shareOut, type PlanReality, type SubjectTime } from '../stats/subjects';
 import type { Subject } from '../study/subjects';
 import { CountUp } from './Digits';
 import { formatDuration, plural } from './format';
-import { subjectStyle } from './subjectStyle';
+import { subjectName, subjectStyle } from './subjectStyle';
 
 const TOP_TOPICS = 3;
 
@@ -29,19 +29,18 @@ export function BySubjectPanel(props: { rows: SubjectTime[]; subjects: Map<strin
         <p className="empty">Choose a subject while you study, and your time per subject and topic appears here.</p>
       ) : (
         <ol className="subject-bars">
-          {rows.map((r) => {
+          {rows.map((r, i) => {
             const subject = r.subjectId ? subjects.get(r.subjectId) : undefined;
-            const share = total ? Math.round((r.focusedMs / total) * 100) : 0;
             const topics = r.topics.slice(0, TOP_TOPICS);
             return (
               <li key={r.subjectId ?? 'none'} style={subjectStyle(subject)} className={subject ? undefined : 'is-untagged'}>
                 <span className="subject-bar-name">
                   <i className={`dot ${subject ? 'dot-subject' : 'dot-focus'}`} aria-hidden="true" />
-                  {subject?.name ?? (r.subjectId ? 'Deleted subject' : 'No subject')}
+                  {subjectName(subjects, r.subjectId)}
                 </span>
                 <span className="subject-bar-value num">
-                  {formatDuration(r.focusedMs)}
-                  <span className="unit"> · {share}%</span>
+                  {formatDuration(minutes[i]! * 60_000)}
+                  <span className="unit"> · {shares[i]}%</span>
                 </span>
                 <span className="subject-bar-track" aria-hidden="true">
                   <span style={{ width: max ? `${(r.focusedMs / max) * 100}%` : 0 }} />
@@ -112,7 +111,7 @@ export function PlanRealityPanel(props: { reality: PlanReality; subjects: Map<st
                 <li key={p.subjectId} style={subjectStyle(subject)}>
                   <span className="subject-bar-name">
                     <i className="dot dot-subject" aria-hidden="true" />
-                    {subject?.name ?? 'Deleted subject'}
+                    {subjectName(subjects, p.subjectId)}
                   </span>
                   <span className="num plan-bar-value">
                     {p.achieved} of {p.planned}
@@ -141,19 +140,18 @@ function Drift({ reality, subjects }: { reality: PlanReality; subjects: Map<stri
   if (rated.length < 2) return null;
   const best = rated[0]!;
   const worst = rated[rated.length - 1]!;
-  const name = (id: string) => subjects.get(id)?.name ?? 'Deleted subject';
   return (
     <dl className="kv">
       <div>
         <dt>Closest to plan</dt>
         <dd className="num">
-          {name(best.subjectId)} · {Math.round(best.share * 100)}%
+          {subjectName(subjects, best.subjectId)} · {Math.round(best.share * 100)}%
         </dd>
       </div>
       <div>
         <dt>Furthest from plan</dt>
         <dd className="num">
-          {name(worst.subjectId)} · {Math.round(worst.share * 100)}%
+          {subjectName(subjects, worst.subjectId)} · {Math.round(worst.share * 100)}%
         </dd>
       </div>
     </dl>

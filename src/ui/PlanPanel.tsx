@@ -14,7 +14,7 @@ import { Dialog } from './Dialog';
 import { Rolling } from './Digits';
 import { ExamRunUp } from './ExamRunUp';
 import { formatDuration, plural } from './format';
-import { studyLabel, subjectStyle } from './subjectStyle';
+import { studyLabel, subjectName, subjectStyle } from './subjectStyle';
 import { useChange } from './useChange';
 
 const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -151,7 +151,7 @@ export function PlanPanel(props: {
                 >
                   <i className="dot dot-subject" aria-hidden="true" />
                   <span className="row-main">
-                    <span className="row-label">{subject?.name ?? 'Unknown subject'}</span>
+                    <span className="row-label">{subjectName(byId, item.subjectId)}</span>
                     <span className="row-sub">
                       {item.topic ?? 'Any topic'}
                       {status && (
@@ -253,8 +253,10 @@ function TargetForm(props: {
   /** A target, or undefined for "no subject". */
   onChoose: (target: StudyTarget | undefined) => void;
 }) {
-  const [subjectId, setSubjectId] = useState(props.initial?.subjectId ?? props.subjects[0]?.id ?? '');
-  const [topic, setTopic] = useState(props.initial?.topic ?? '');
+  // What is being studied now, unless its subject has been archived and can't be picked any more.
+  const initial = props.subjects.some((s) => s.id === props.initial?.subjectId) ? props.initial : undefined;
+  const [subjectId, setSubjectId] = useState(initial?.subjectId ?? props.subjects[0]?.id ?? '');
+  const [topic, setTopic] = useState(initial?.topic ?? '');
   const listId = useId();
 
   return (

@@ -141,6 +141,7 @@ export function SubjectsSection({ app }: { app: BrowserApp }) {
 function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: Subject) => Promise<void> }) {
   const { subject } = props;
   const [name, setName] = useState(subject.name);
+  const field = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
   const [picking, setPicking] = useState(false);
   const nameId = `subject-${subject.id}-name`;
@@ -158,6 +159,11 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
       easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     });
   }, [subject.colour]);
+
+  // Renamed elsewhere (another tab, an import): the new name shows here, but never under someone typing.
+  useEffect(() => {
+    if (document.activeElement !== field.current) setName(subject.name);
+  }, [subject.name]);
 
   const commitName = () => {
     const clean = cleanName(name);
@@ -190,6 +196,7 @@ function SubjectRow(props: { subject: Subject; subjects: Subject[]; onSave: (s: 
         Name
       </label>
       <input
+        ref={field}
         id={nameId}
         className="field-control subject-name"
         maxLength={MAX_NAME}

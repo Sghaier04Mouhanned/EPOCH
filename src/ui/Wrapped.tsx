@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { WrapData } from '../stats/wrap';
 import type { Subject } from '../study/subjects';
 import { formatDuration, plural } from './format';
+import { subjectName } from './subjectStyle';
 
 const MONTHS = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(2026, m, 1)));
 const WEEKDAYS_PLURAL = Array.from({ length: 7 }, (_, d) => `${new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(new Date(2026, 0, 4 + d))}s`);
@@ -34,7 +35,7 @@ const PERSONALITY: Record<WrapData['personality'], { title: string; line: (w: Wr
 };
 
 function buildCards(w: WrapData, subjects: Map<string, Subject>, now: number): Card[] {
-  const name = (id?: string) => (id ? (subjects.get(id)?.name ?? 'A subject you archived') : 'No subject');
+  const name = (id?: string) => subjectName(subjects, id);
   const colour = (id?: string) => (id ? (subjects.get(id)?.colour ?? 'ink') : 'ink');
   const cards: Card[] = [];
 
