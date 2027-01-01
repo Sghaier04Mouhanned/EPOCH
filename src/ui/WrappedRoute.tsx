@@ -6,12 +6,27 @@
 import type { BrowserApp } from '../app/browser';
 import { useWrap } from '../app/useWrap';
 import type { Stored } from '../app/useStored';
-import { MIN_WRAP_EPOCHS, WRAP_OPENS_DAY, wrapEpochs, wrapYear } from '../stats/wrap';
+import { MIN_WRAP_EPOCHS, wrapEpochs, wrapYear } from '../stats/wrap';
+import { yearDays } from '../stats/year';
 import { closeWrapped as close } from './route';
-import { Wrapped } from './Wrapped';
+import { Wrapped, WrapScreen } from './Wrapped';
+import { YearRing } from './WrappedArt';
+import { wrapOpens } from './WrappedCards';
 
-// Focus Close on open without the keyboard ring, as the story does; Tab still shows it.
-const focusQuietly = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+/** A screen with only words: loading, closed for the year, too little to tell. */
+function Message(props: { year: number; title: string; children?: string }) {
+  return (
+    <WrapScreen label={`Epoch Wrapped ${props.year}`} field="accent" onClose={close}>
+      <section className="wrap-card is-message">
+        <h2>
+          <span className="wrap-say">Epoch Wrapped {props.year} </span>
+          <span className="wrap-big is-long">{props.title}</span>
+        </h2>
+        {props.children && <p className="wrap-lead">{props.children}</p>}
+      </section>
+    </WrapScreen>
+  );
+}
 
 export function WrappedRoute({ app, now }: { app: BrowserApp; now: number }) {
   const open = wrapYear(now);
@@ -20,39 +35,21 @@ export function WrappedRoute({ app, now }: { app: BrowserApp; now: number }) {
 
   if (open === undefined) {
     return (
-      <div className="wrapped wrap-field-accent" role="dialog" aria-modal="true" aria-label={`Epoch Wrapped ${year}`}>
-        <button type="button" className="wrap-close" onClick={close} ref={focusQuietly}>
-          Close
-        </button>
-        <section className="wrap-card">
-          <p className="wrap-kicker">Epoch Wrapped {year}</p>
-          <h2 className="wrap-big">Opens on {WRAP_OPENS_DAY} December</h2>
-          <p className="wrap-lead">Your year in focus arrives once a year. Keep going until then.</p>
-        </section>
-      </div>
+      <Message year={year} title={`Opens on ${wrapOpens}`}>
+        Your year in focus, told once a year. Until then, Stats has every day of it.
+      </Message>
     );
   }
-  if (result.status === 'ready' && result.data.wrap) {
-    return <Wrapped wrap={result.data.wrap} subjects={result.data.subjects} now={now} onClose={close} />;
-  }
+  if (result.status === 'loading') return <Message year={year} title="Gathering your year…" />;
+  if (result.status === 'error') return <Message year={year} title="Your history couldn’t be read">Close this and open it again to retry. Nothing was lost.</Message>;
+  const { wrap, shape, epochs, subjects } = result.data;
+  if (wrap && shape) return <Wrapped wrap={wrap} year={shape} subjects={subjects} now={now} onClose={close} />;
   return (
-    <div className="wrapped wrap-field-accent" role="dialog" aria-modal="true" aria-label={`Epoch Wrapped ${year}`}>
-      <button type="button" className="wrap-close" onClick={close} ref={focusQuietly}>
-        Close
-      </button>
-      <section className="wrap-card">
-        <p className="wrap-kicker">Epoch Wrapped {year}</p>
-        <h2 className="wrap-big">
-          {result.status === 'loading' ? 'Gathering your year…' : result.status === 'error' ? 'Couldn’t read your history' : 'Not enough yet'}
-        </h2>
-        {result.status === 'ready' && (
-          <p className="wrap-lead">
-            Wrapped needs {MIN_WRAP_EPOCHS} completed epochs in {year}. You have {result.data.epochs} so far, so{' '}
-            {MIN_WRAP_EPOCHS - result.data.epochs} to go.
-          </p>
-        )}
-      </section>
-    </div>
+    <Message year={year} title="Too little to tell">
+      {new Date(now).getFullYear() > year
+        ? `Wrapped needs ${MIN_WRAP_EPOCHS} finished epochs, and ${year} ended with ${epochs}. The next one opens on ${wrapOpens}.`
+        : `Wrapped needs ${MIN_WRAP_EPOCHS} finished epochs. You have ${epochs} in ${year}, so ${MIN_WRAP_EPOCHS - epochs} to go.`}
+    </Message>
   );
 }
 
@@ -67,6 +64,7 @@ export function WrapTeaser({ data, now }: { data: Stored; now: number }) {
 
   return (
     <section className="panel wrap-teaser" aria-labelledby="wrap-teaser-title">
+      {ready && <YearRing days={yearDays(data.sessions, year, now)} subjects={new Map(data.subjects.map((s) => [s.id, s]))} />}
       <div>
         <h2 id="wrap-teaser-title" className="panel-title">
           {ready ? `Your ${year} Wrapped is ready` : `Your ${year} Wrapped is almost here`}

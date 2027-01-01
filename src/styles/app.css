@@ -2956,13 +2956,15 @@ body.is-locked {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: 72px 24px 64px;
   overflow: hidden;
   color: #ffffff;
   background: var(--wrap-bg);
   transition: background-color 420ms ease;
+  touch-action: pan-y pinch-zoom; /* sideways is a swipe */
+}
+
+.wrapped:focus {
+  outline: none; /* it only starts there; Tab goes on to the buttons */
 }
 
 .wrap-field-accent { --wrap-bg: var(--wrap-accent); }
@@ -2984,34 +2986,49 @@ body.is-locked {
 .wrap-field-14 { --wrap-bg: var(--wrap-14); }
 .wrap-field-15 { --wrap-bg: var(--wrap-15); }
 
+/* One step for each card: a thin line in a target a finger can find. */
 .wrap-progress {
   position: absolute;
-  top: 24px;
-  left: 24px;
-  right: 120px;
+  top: 8px;
+  left: var(--wrap-edge);
+  right: calc(var(--wrap-edge) + 96px);
+  z-index: 3;
   display: flex;
-  gap: 6px;
 }
 
-.wrap-progress span {
+.wrap-progress button {
   flex: 1;
+  height: 44px;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.wrap-progress button::before {
+  content: '';
+  display: block;
   height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.3);
   transition: background-color 300ms ease;
 }
 
-.wrap-progress .is-seen {
+.wrap-progress button:hover::before {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.wrap-progress .is-seen::before {
   background: #ffffff;
 }
 
 .wrap-close {
   position: absolute;
-  top: 12px;
-  right: 16px;
+  top: 8px;
+  right: var(--wrap-edge);
   z-index: 3;
-  height: 36px;
-  padding: 0 16px;
+  height: 44px;
+  padding: 0 18px;
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 999px;
   background: transparent;
@@ -3027,7 +3044,7 @@ body.is-locked {
 /* The two halves of the screen are the previous and next controls. */
 .wrap-zone {
   position: absolute;
-  top: 56px;
+  top: 60px;
   bottom: 0;
   z-index: 1;
   width: 50%;
@@ -3058,138 +3075,121 @@ body.is-locked {
   outline-color: #ffffff;
 }
 
-.wrap-card {
-  position: relative;
+/* ---- Wrapped: how a card shares the screen ---- */
+
+.wrapped {
+  --wrap-edge: clamp(20px, 5vw, 72px);
+}
+
+.wrap-stage,
+.wrapped > .wrap-card {
+  position: absolute;
+  inset: 60px var(--wrap-edge) 24px;
   z-index: 2;
-  width: min(760px, 100%);
-  display: grid;
-  gap: 20px;
   pointer-events: none; /* taps pass through to the halves underneath */
 }
 
-.wrap-card > * {
-  animation: wrap-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.wrap-card {
+  display: grid;
+  height: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
 }
 
-.wrap-card > :nth-child(3) { animation-delay: 80ms; }
-.wrap-card > :nth-child(4) { animation-delay: 160ms; }
-.wrap-card > :nth-child(5) { animation-delay: 240ms; }
-.wrap-card > :nth-child(6) { animation-delay: 320ms; }
-
-@keyframes wrap-rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
+/* Captions sit on one line where there is room. */
+.is-centre > .wrap-note {
+  max-width: none;
 }
 
-/* The intro's ring sits to the right of the year, out of the text's flow. */
-.wrap-ring {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  width: clamp(200px, 28vw, 340px);
-  transform: translateY(-50%);
+.wrap-card.is-message {
+  align-content: center;
+  gap: 20px;
 }
 
-.wrap-card > .wrap-ring {
-  animation: wrap-ring-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.wrap-card.is-centre {
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 20px;
+  padding-bottom: 36px;
+  text-align: center;
 }
 
-@keyframes wrap-ring-in {
-  from {
-    opacity: 0;
-    transform: translateY(-50%) rotate(-30deg) scale(0.92);
-  }
+.wrap-card.is-side {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 96px);
 }
 
-@media (max-width: 760px) {
-  .wrap-ring {
-    display: none;
-  }
+.wrap-card.is-stack {
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: clamp(24px, 6vh, 56px);
 }
 
-.wrap-kicker {
+/* Its width decides how large its title can be. */
+.wrap-text {
+  container-type: inline-size;
+  display: grid;
+  gap: clamp(12px, 2.4vh, 24px);
+}
+
+.wrap-card h2 {
   margin: 0;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 500;
-}
-
-.wrap-huge {
-  margin: 0;
-  font-size: clamp(96px, 20vw, 220px);
-  line-height: 0.9;
   font-weight: 600;
-  letter-spacing: -0.05em;
 }
 
-.wrap-unit {
-  font-size: 0.3em;
+.wrap-say {
+  display: block;
+  margin-bottom: 8px;
+  font-size: clamp(20px, 2.4vw, 30px);
+  line-height: 1.25;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
-.wrap-big {
-  margin: 0;
-  font-size: clamp(48px, 9vw, 104px);
-  line-height: 0.95;
-  font-weight: 600;
+.wrap-big,
+.wrap-huge {
+  --cap: min(104px, 17vh);
+  display: block;
+  font-size: clamp(32px, calc(100cqw / (var(--longest, 12) * 0.6)), var(--cap));
+  line-height: 0.96;
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.wrap-huge {
+  --cap: min(200px, 26vh);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+}
+
+.wrap-big.is-long {
+  --cap: min(76px, 12vh);
+}
+
+.wrap-big.is-longest {
+  --cap: min(48px, 8vh);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 .wrap-lead {
-  max-width: 32ch;
+  max-width: 34ch;
   margin: 0;
-  font-size: clamp(20px, 2.6vw, 28px);
-  line-height: 1.3;
+  font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.35;
+  text-wrap: pretty;
 }
 
-.wrap-note {
-  max-width: 46ch;
+.wrap-note,
+.wrap-art figcaption {
+  max-width: 48ch;
   margin: 0;
   font-size: 16px;
   line-height: 24px;
-}
-
-.wrap-list {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-
-.wrap-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 20px;
-  line-height: 28px;
-}
-
-.wrap-facts {
-  margin: 0;
-  display: grid;
-  gap: 24px;
-}
-
-.wrap-facts dt {
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.wrap-facts dd {
-  margin: 2px 0 0;
-  font-size: clamp(26px, 4vw, 40px);
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.wrap-summary {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-wrap: pretty;
 }
 
 .wrap-hint {
@@ -3199,7 +3199,775 @@ body.is-locked {
   bottom: 20px;
   margin: 0;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.wrap-hint .for-touch {
+  display: none;
+}
+
+/* ---- Wrapped: its drawings ---- */
+
+.wrap-art {
+  display: grid;
+  align-content: center;
+  gap: 20px;
+  min-height: 0;
+  margin: 0;
+}
+
+/* The room a card leaves its drawing. */
+.wrapped {
+  --art: min(560px, 62vh);
+}
+
+.squares {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  max-height: var(--art);
+}
+
+.year-ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.wrap-art > .year-ring {
+  height: var(--art);
+}
+
+.year-ring line {
+  stroke-dasharray: 1;
+}
+
+.year-ring .is-empty {
+  opacity: 0.4;
+}
+
+/* The intro: the year stands inside its ring. */
+.ring-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 720px);
+  min-height: 0;
+  height: 100%;
+}
+
+.ring-wrap .year-ring {
+  position: absolute;
+  inset: 0;
+}
+
+.ring-wrap h2 {
+  --ring: min(100vw - 40px, 100vh - 210px, 720px);
+  position: relative;
+}
+
+.ring-year {
+  display: block;
+  font-size: calc(var(--ring) * 0.17);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.ring-wrap .wrap-say {
+  margin: 0;
+  font-size: max(14px, calc(var(--ring) * 0.045));
+}
+
+.ring-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ring-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Subjects as bands across the whole screen, each as tall as its share. */
+.bands {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bands li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex: 0 1 0;
+  min-height: 60px;
+  padding: 0 max(var(--wrap-edge), 50vw - 620px);
+  background: var(--wrap-bg);
+  font-size: clamp(18px, 2.6vw, 32px);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.bands li:first-child {
+  min-height: 280px;
+  padding-top: 60px;
+  font-weight: inherit;
+  letter-spacing: 0;
+}
+
+.bands li:first-child .wrap-text {
+  flex: 1;
+}
+
+.bands li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bands li > .num {
+  flex: none;
+}
+
+/* Two neighbours can share a colour. */
+.bands li + li {
+  border-top: 2px solid var(--wrap-ink);
+}
+
+.columns {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.wrap-art > .columns {
+  height: min(360px, 42vh);
+}
+
+.columns-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+
+.columns.has-above .columns-plot {
+  margin-top: 36px;
+}
+
+.columns-plot i {
+  flex: 1;
+  min-width: 0;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: currentColor;
+  transform-origin: bottom;
+}
+
+.columns-plot .is-empty,
+.columns-plot .is-quiet {
+  opacity: 0.35;
+}
+
+.columns-plot .is-empty {
+  border-radius: 0;
+}
+
+.columns-plot span,
+.columns-axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.columns-plot span {
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.columns-axis {
+  position: relative;
+  height: 24px;
+}
+
+.wrap-growth .columns-plot {
+  gap: 12px !important;
+}
+
+.wrap-bars {
+  align-self: center;
+  display: grid;
+  gap: clamp(14px, 3vh, 28px);
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(18px, 1.8vw, 24px);
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+.wrap-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+}
+
+.wrap-bars li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wrap-bars li > i {
+  grid-column: 1 / -1;
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.wrap-bars li > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: #ffffff;
+  transform-origin: left;
+}
+
+.week-dots {
+  display: grid;
+  align-items: center;
+  gap: clamp(4px, 1.1vh, 12px) 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.week-dots-row {
+  display: contents;
+}
+
+.week-dots i {
+  justify-self: center;
+  width: calc(var(--size) * 100%);
+  max-width: min(36px, 5vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.week-dots .is-gold {
+  background: #ffffff;
+}
+
+.week-dots-hour {
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.week-dots-row span {
+  padding-right: 10px;
+}
+
+/* High points: three facts, each under its own drawing. */
+.moments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: clamp(28px, 5vw, 72px);
+  margin: 0;
+}
+
+.moments > div > :first-child {
+  height: clamp(64px, 18vh, 150px);
+  margin: 0 0 clamp(16px, 3vh, 28px);
+}
+
+.moments .squares {
+  max-height: none;
+}
+
+.moments dt {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.moments dd {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.moments dt + dd {
+  margin: 2px 0;
+  font-size: clamp(26px, 3.2vw, 44px);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.big-day {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.big-day-track {
+  position: relative;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.big-day-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: #ffffff;
+  transform-origin: bottom;
+}
+
+.big-day-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.wrap-facts {
+  display: grid;
+  gap: clamp(10px, 2vh, 20px);
+  margin: 0;
+}
+
+.wrap-facts dt {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.wrap-facts dd {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 36px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* The words rise, then the drawing is drawn. */
+.wrap-text > *,
+.wrap-card.is-message > *,
+.wrap-card > .wrap-note,
+.wrap-art figcaption,
+.ring-key,
+.ring-wrap h2,
+.moments > div {
+  animation: wrap-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wrap-text > :nth-child(2),
+.moments > :nth-child(2) { animation-delay: 80ms; }
+.wrap-text > :nth-child(3),
+.moments > :nth-child(3) { animation-delay: 160ms; }
+.wrap-art figcaption,
+.ring-key,
+.wrap-card > .wrap-note { animation-delay: 500ms; }
+
+@keyframes wrap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+.wrapped .year-ring line {
+  animation: ray-out 620ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(120ms + var(--at) * 900ms) backwards;
+}
+
+@keyframes ray-out {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.wrapped .columns-plot i,
+.big-day-track i {
+  animation: column-up 620ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(160ms + var(--at) * 500ms) backwards;
+}
+
+@keyframes column-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.wrapped .squares path,
+.week-dots i {
+  animation: wrap-fade 500ms ease calc(160ms + var(--i) * 60ms) backwards;
+}
+
+.week-dots i {
+  animation-delay: calc(160ms + var(--i) * 20ms);
+}
+
+@keyframes wrap-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.wrap-bars li > i > i {
+  animation: bar-across 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes bar-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.bands li {
+  animation: band-in 560ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 70ms) backwards;
+}
+
+@keyframes band-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (pointer: coarse) {
+  .wrap-hint .for-touch {
+    display: inline;
+  }
+
+  .wrap-hint .for-keys {
+    display: none;
+  }
+}
+
+/* Upright phones: the words above, the drawing below them. */
+@media (max-width: 760px) and (min-height: 501px) {
+  .wrap-card.is-side,
+  .wrap-card.is-stack {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    align-content: stretch;
+    gap: clamp(20px, 4vh, 40px);
+    padding-top: clamp(8px, 4vh, 40px);
+  }
+
+  .wrapped {
+    --art: 42vh;
+  }
+
+  .wrap-huge {
+    --cap: min(132px, 17vh);
+  }
+
+  .wrap-big {
+    --cap: min(72px, 11vh);
+  }
+
+  .wrap-big.is-long {
+    --cap: min(52px, 8vh);
+  }
+
+  .wrap-big.is-longest {
+    --cap: min(34px, 6vh);
+  }
+
+  .wrap-art {
+    gap: 14px;
+  }
+
+  .wrap-art > .columns {
+    height: 44vh;
+  }
+
+  /* Each fact beside its drawing. */
+  .moments {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(20px, 4vh, 36px);
+  }
+
+  .moments > div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 20px;
+  }
+
+  .moments > div > :first-child {
+    grid-row: 1 / -1;
+    height: auto;
+    min-height: 88px;
+    margin: 0;
+  }
+
+  .wrap-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+  }
+}
+
+/* There, a drawing that can shrink takes only what the words leave. */
+@media (max-width: 760px) and (min-height: 501px) {
+  .wrap-art:has(> svg, > .columns) {
+    grid-template-rows: fit-content(var(--art)) auto;
+    height: 100%;
+  }
+
+  .wrap-art > .year-ring,
+  .wrap-art > .columns {
+    max-height: 100%;
+  }
+
+  .wrap-art > .squares {
+    max-height: min(var(--art), 100%);
+  }
+}
+
+/* The smallest phones give a little everywhere. */
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) {
+  .wrapped {
+    --art: 27vh;
+  }
+
+  .wrap-stage,
+  .wrapped > .wrap-card {
+    inset: 60px var(--wrap-edge) 12px;
+  }
+
+  .wrap-card.is-side,
+  .wrap-card.is-stack {
+    gap: 16px;
+    padding-top: 4px;
+  }
+
+  .wrap-huge {
+    --cap: 13vh;
+  }
+
+  .wrap-big,
+  .wrap-big.is-long {
+    --cap: 8vh;
+  }
+
+  .wrap-big.is-longest {
+    --cap: 5vh;
+    font-size: clamp(24px, 5vh, 32px);
+  }
+
+  .wrap-text,
+  .wrap-art {
+    gap: 10px;
+  }
+
+  .wrap-say {
+    margin-bottom: 4px;
+    font-size: 18px;
+  }
+
+  .wrap-lead {
+    font-size: 16px;
+  }
+
+  .wrap-note,
+  .wrap-art figcaption,
+  .ring-key {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .wrap-art > .columns {
+    height: 30vh;
+  }
+
+  .wrap-bars {
+    gap: 8px;
+    font-size: 16px;
+  }
+
+  .wrap-bars li {
+    gap: 4px 16px;
+  }
+
+  .wrap-bars li > i {
+    height: 8px;
+  }
+
+  .week-dots {
+    gap: 2px;
+    line-height: 16px;
+  }
+
+  .moments {
+    gap: 16px;
+  }
+
+  .moments > div > :first-child {
+    min-height: 64px;
+  }
+
+  .moments dt,
+  .moments dd {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .big-day-ends {
+    display: none;
+  }
+
+  .bands li:first-child {
+    min-height: 220px;
+  }
+}
+
+/* Sideways phones: everything side by side. */
+@media (max-height: 500px) {
+  .wrap-stage,
+  .wrapped > .wrap-card {
+    inset: 56px var(--wrap-edge) 12px;
+  }
+
+  .wrap-card.is-stack:not(.wrap-moments) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .wrap-moments {
+    gap: 12px;
+  }
+
+  .wrap-card.is-centre {
+    gap: 8px;
+    padding-bottom: 28px;
+  }
+
+  .ring-wrap h2 {
+    --ring: calc(100vh - 150px);
+  }
+
+  .wrapped {
+    --art: calc(100vh - 110px);
+  }
+
+  .week-dots {
+    gap: 3px 4px;
+  }
+
+  .wrap-hint {
+    bottom: 10px;
+  }
+
+  .wrap-say {
+    margin-bottom: 4px;
+    font-size: 18px;
+  }
+
+  .wrap-lead {
+    font-size: 17px;
+  }
+
+  .wrap-note,
+  .wrap-art figcaption,
+  .ring-key {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .wrap-art,
+  .wrap-text {
+    gap: 10px;
+  }
+
+  .wrap-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 20px;
+  }
+
+  .wrap-bars {
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .wrap-bars li {
+    gap: 4px 16px;
+  }
+
+  .wrap-bars li > i {
+    height: 8px;
+  }
+
+  .bands li {
+    min-height: 36px;
+    font-size: 17px;
+  }
+
+  .bands li:first-child {
+    min-height: 200px;
+  }
+
+  .moments dt,
+  .moments dd {
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+
+@media (max-height: 360px) {
+  .wrap-outro .wrap-big {
+    --cap: 11vh;
+  }
+
+  .wrap-outro .wrap-facts dd {
+    font-size: 18px;
+  }
+
+  .wrap-outro .wrap-text .wrap-note {
+    display: none;
+  }
+
+  .wrap-outro .ring-key {
+    gap: 2px 12px;
+  }
+}
+
+/* ---- Stats: the way into Wrapped ---- */
+
+.wrap-teaser .year-ring {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  margin: -8px 0;
+}
+
+.wrap-teaser > div {
+  flex: 1;
 }
 
 .wrap-teaser {
@@ -4170,12 +4938,14 @@ body.is-locked {
   }
 
   .wrap-teaser {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 16px;
   }
 
-  .wrapped {
-    padding: 64px 20px 56px;
+  .wrap-teaser .year-ring {
+    width: 64px;
+    height: 64px;
+    margin: 0;
   }
 
   .plan-row {
@@ -4222,7 +4992,7 @@ body.is-locked {
 
   /* In the Wrapped card's column, a 100% basis would squash the button's height. */
   .wrap-teaser-open {
-    flex: none;
+    flex: 1 0 100%;
     justify-content: center;
   }
 
@@ -4521,15 +5291,15 @@ body.is-locked {
   .studying-next.enters,
   .screen,
   .settings-area,
-  .wrap-card > * {
-    animation: none;
+  .wrapped *,
+  .wrapped *::before {
+    animation: none !important;
   }
 
   .wrapped,
-  .wrap-progress span {
+  .wrap-progress button::before {
     transition: none;
   }
-
 
   .btn:active {
     transform: none;

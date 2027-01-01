@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { computeWrap, wrapEpochs, type WrapData } from '../stats/wrap';
+import { yearShape, type YearShape } from '../stats/year';
 import type { Subject } from '../study/subjects';
 import type { BrowserApp } from './browser';
 import type { Loadable } from './useDaySessions';
@@ -7,6 +8,8 @@ import type { Loadable } from './useDaySessions';
 export interface WrapResult {
   /** undefined when the year has fewer than MIN_WRAP_EPOCHS completed epochs. */
   wrap?: WrapData;
+  /** What its cards draw; there when `wrap` is. */
+  shape?: YearShape;
   /** Completed focus epochs in the year so far, for the "not enough yet" message. */
   epochs: number;
   subjects: Subject[];
@@ -31,7 +34,12 @@ export function useWrap(app: BrowserApp, year: number, now: number): Loadable<Wr
         await app.store.flush();
         const [sessions, plans, subjects] = await Promise.all([app.sessions.all(), app.plans.all(), app.subjects.all()]);
         if (cancelled) return;
-        setResult({ status: 'ready', data: { wrap: computeWrap(sessions, plans, subjects, year, nowRef.current), epochs: wrapEpochs(sessions, year), subjects } });
+        const at = nowRef.current;
+        const wrap = computeWrap(sessions, plans, subjects, year, at);
+        setResult({
+          status: 'ready',
+          data: { wrap, shape: wrap && yearShape(sessions, year, at, wrap.topTopic), epochs: wrapEpochs(sessions, year), subjects },
+        });
       } catch {
         if (!cancelled) setResult({ status: 'error' });
       }

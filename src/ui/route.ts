@@ -86,7 +86,12 @@ function subscribe(changed: () => void): () => void {
     if (next.screen === from.screen) {
       if (next.wrapped && document.activeElement instanceof HTMLElement) opener = document.activeElement;
       flushSync(changed);
-      if (from.wrapped) (opener?.isConnected ? opener : undefined)?.focus({ preventScroll: true });
+      if (from.wrapped) {
+        // Opened by its address, Wrapped has nothing to give the keyboard back to.
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+        else focusHeading();
+        opener = undefined;
+      }
       return;
     }
 

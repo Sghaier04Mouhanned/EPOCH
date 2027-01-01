@@ -21,10 +21,11 @@ your history stays on your device. Installable as an app and works offline.
   first.
 - **History you can fix.** Open any session from the last week to give it the right subject or
   topic, or delete it. Time studied away from the timer can be added as a session, marked Added.
-- **Stats.** Time per day, weekday and hour, streaks, time by subject and topic, and how your
-  plans compared with what you did.
-- **Wrapped.** Once a year, on 27 December, a story of your calendar year: total focus, top
-  subjects and topic, study personality, golden hour, biggest day, streak, plans and growth. It
+- **Stats.** Time per day, split by subject, with your average, streak and busiest hours, and how
+  your plans compared with what you did. Pick a subject to see it alone on every chart.
+- **Wrapped.** Once a year, on 27 December, a story of your calendar year, each part drawn from
+  your own days: total focus, top subjects and topic, study personality, golden hour, biggest day,
+  streak, plans and growth. It
   stays open through January, is computed in your browser and is never shared.
 
 ## Epoch Wrapped
@@ -34,10 +35,11 @@ January; the rest of the year it waits. It needs at least 20 completed epochs in
 
 | | | | |
 |:-:|:-:|:-:|:-:|
-| ![Epoch Wrapped 2026, the opening card](docs/wrapped/1-intro.png) | ![You focused for 64 hours: 143 epochs across 18 days](docs/wrapped/2-total.png) | ![Your number one subject: History, 20 h 15 m](docs/wrapped/3-subject.png) | ![Your study personality: The Steady One](docs/wrapped/4-personality.png) |
+| ![2026 in focus: a ring with one ray for each day](docs/wrapped/1-intro.png) | ![You focused for 64 hours: 143 epochs, over 18 days, one square for each hour](docs/wrapped/2-total.png) | ![Your most studied subject was History, 20 h 15 m, above a band for each other subject](docs/wrapped/3-subject.png) | ![You study like The Steady One: 18 of 21 days](docs/wrapped/4-personality.png) |
 
-<sub>Cards from the sample history in `fixtures/`. Ten in all: total, top subjects, top topic,
-personality, golden hour, big moments, plans against what was done, growth and a summary.</sub>
+<sub>Cards from the sample history in `fixtures/`. Ten in all: the year, total, subjects, top topic,
+personality, golden hour, high points, plans against what was done, growth and a summary. A card
+with nothing to say is left out.</sub>
 
 ## How it works
 
