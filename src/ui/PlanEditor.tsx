@@ -14,7 +14,7 @@ import { byNearestExam, daysUntil, SOON_DAYS } from '../study/exams';
 import { activeSubjects, cleanName, cleanTopic, MAX_NAME, MAX_TOPIC, nameTaken, newId, newSubject, type Subject } from '../study/subjects';
 import { Dialog } from './Dialog';
 import { formatDuration, formatTime, plural } from './format';
-import { subjectStyle } from './subjectStyle';
+import { subjectName, subjectStyle } from './subjectStyle';
 
 interface Row {
   key: string;
@@ -83,9 +83,11 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
   // Subjects made in this dialog appear at once, before the stored list refreshes.
   const [made, setMade] = useState<Subject[]>([]);
   const subjects = [...stored, ...made.filter((m) => !stored.some((s) => s.id === m.id))];
+  const byId = new Map(subjects.map((s) => [s.id, s]));
   const choices = activeSubjects(subjects);
   const [naming, setNaming] = useState<{ name: string; error?: string }>();
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
   /** The row whose removal is waiting for a second click. */
   const [confirming, setConfirming] = useState<string>();
   /** The row just added, whose topic field takes the focus. */
@@ -141,7 +143,11 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
       return setNaming({ ...naming, error: `There is already a subject called ${existing?.name ?? name}.` });
     }
     const subject = newSubject(name, subjects, Date.now());
-    await app.subjects.put(subject);
+    try {
+      await app.subjects.put(subject);
+    } catch {
+      return setNaming({ ...naming, error: "Couldn't save this in your browser. Try again." });
+    }
     setMade((m) => [...m, subject]);
     addRow(subject.id);
     setNaming(undefined);
@@ -150,16 +156,22 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
 
   const save = async () => {
     setSaving(true);
+    setError(undefined);
     const items = rows
       .filter((r) => subjects.some((s) => s.id === r.subjectId))
       .map((r) => {
         const topic = cleanTopic(r.topic);
         return topic ? { id: r.key, subjectId: r.subjectId, topic, epochs: r.epochs } : { id: r.key, subjectId: r.subjectId, epochs: r.epochs };
       });
-    await app.plans.put({ day: props.day, items });
-    app.historyChanged();
-    setSaving(false);
-    props.onClose();
+    try {
+      await app.plans.put({ day: props.day, items });
+      app.historyChanged();
+      props.onClose();
+    } catch {
+      setError("Couldn't save this plan in your browser. Try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const total = rows.reduce((sum, r) => sum + r.epochs, 0);
@@ -180,7 +192,7 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
         <ul ref={list} className="plan-rows">
           {rows.map((r) => {
             const subject = subjects.find((s) => s.id === r.subjectId);
-            const name = subject?.name ?? 'Unknown subject';
+            const name = subjectName(byId, r.subjectId);
             const done = progress.done[r.key] ?? 0;
             const lost = confirming === r.key ? orphaned(r.key) : 0;
             return (
@@ -327,6 +339,12 @@ function PlanForm(props: Parameters<typeof PlanEditor>[0]) {
             </button>
           )}
         </div>
+      )}
+
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
       )}
 
       <footer className="dialog-footer">

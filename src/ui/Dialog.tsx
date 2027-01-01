@@ -13,6 +13,8 @@ export function Dialog(props: { open: boolean; onClose: () => void; title: strin
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = `dialog-${props.title.replace(/\W+/g, '-').toLowerCase()}`;
   const [closing, setClosing] = useState(false);
+  /** The press now ending began on the backdrop. */
+  const pressedOutside = useRef(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -46,9 +48,17 @@ export function Dialog(props: { open: boolean; onClose: () => void; title: strin
         e.preventDefault();
         props.onClose();
       }}
+      onClose={() => {
+        // The browser closed it by itself (a second Escape can skip onCancel): keep the state in step.
+        if (props.open) props.onClose();
+      }}
+      onPointerDown={(e) => {
+        pressedOutside.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        // A click on the backdrop (the dialog element itself, outside its content) closes it.
-        if (e.target === ref.current) props.onClose();
+        // A click on the backdrop (the dialog element itself, outside its content) closes it. Selecting text in a
+        // field and letting go outside is not one: that press began inside.
+        if (e.target === ref.current && pressedOutside.current) props.onClose();
       }}
     >
       <div className="dialog-body">
